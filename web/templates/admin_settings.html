@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>系统设置</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container" style="max-width:500px">
+  <div class="card">
+    <h1>系统设置</h1>
+    <p>当前支付超时时间：<strong>{{.timeout}}</strong> 秒</p>
+    <p class="muted">下单后超过此时长未支付，订单将自动取消并回补库存。修改后对新订单即时生效，无需重启。</p>
+    <form method="post" action="/admin/settings/timeout" style="margin-top:16px">
+      <div class="form-row"><label>支付超时（秒）</label><input type="number" name="seconds" value="{{.timeout}}" min="1"></div>
+      <button type="submit" class="btn">保存</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

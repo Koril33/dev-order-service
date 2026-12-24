@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>商品</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container">
+  <h1>商品列表</h1>
+  <div class="filters">
+    <form method="get" action="/products" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input type="text" name="q" value="{{.q}}" placeholder="搜索商品名">
+      <select name="category">
+        <option value="">全部分类</option>
+        {{range .categories}}<option value="{{.}}" {{if eq $.category .}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      <select name="sort">
+        <option value="">默认排序</option>
+        <option value="price_asc" {{if eq .sort "price_asc"}}selected{{end}}>价格升序</option>
+        <option value="price_desc" {{if eq .sort "price_desc"}}selected{{end}}>价格降序</option>
+        <option value="stock_desc" {{if eq .sort "stock_desc"}}selected{{end}}>库存最多</option>
+        <option value="newest" {{if eq .sort "newest"}}selected{{end}}>最新上架</option>
+      </select>
+      <button type="submit" class="btn">搜索</button>
+    </form>
+  </div>
+  <div class="grid">
+    {{range .products}}
+    <div class="product-card">
+      <h3><a href="/products/{{.ID}}">{{.Name}}</a> {{if .IsSeckill}}<span class="badge seckill">秒杀</span>{{end}}</h3>
+      <div class="price">¥{{.Price}}</div>
+      <div class="muted">库存 {{.Stock}} · {{.Category}}</div>
+      <form method="post" action="/orders" class="inline" style="margin-top:10px">
+        <input type="hidden" name="product_id" value="{{.ID}}">
+        <input type="hidden" name="quantity" value="1">
+        <button type="submit" class="btn small" {{if eq .Stock 0}}disabled{{end}}>下单</button>
+      </form>
+    </div>
+    {{end}}
+  </div>
+  <div class="pagination">
+    <span class="muted">共 {{.total}} 件 · 第 {{.page}}/{{.pages}} 页</span>
+    {{if gt .page 1}}<a href="?page={{sub .page 1}}&q={{.q}}&category={{.category}}&sort={{.sort}}">上一页</a>{{end}}
+    {{if lt .page .pages}}<a href="?page={{add .page 1}}&q={{.q}}&category={{.category}}&sort={{.sort}}">下一页</a>{{end}}
+  </div>
+</div>
+</body>
+</html>

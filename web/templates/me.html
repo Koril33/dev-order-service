@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>个人中心</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container" style="max-width:500px">
+  <div class="card">
+    <h1>个人中心</h1>
+    <table>
+      <tr><td>用户名</td><td>{{.username}}</td></tr>
+      <tr><td>余额</td><td>¥{{.balance}}</td></tr>
+      <tr><td>订单数</td><td>{{.orderCount}}</td></tr>
+    </table>
+    <form method="post" action="/me/recharge" style="margin-top:16px">
+      <div class="form-row"><label>充值金额（元）</label><input type="number" name="amount" value="100" min="1"></div>
+      <button type="submit" class="btn">充值</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>订单详情</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container" style="max-width:600px">
+  <div class="card">
+    <h1>订单详情</h1>
+    <table>
+      <tr><td>订单号</td><td>{{.o.OrderNo}}</td></tr>
+      <tr><td>商品</td><td>{{.o.ProductName}}</td></tr>
+      <tr><td>数量</td><td>{{.o.Quantity}}</td></tr>
+      <tr><td>金额</td><td>¥{{.o.TotalPrice}}</td></tr>
+      <tr><td>状态</td><td><span class="badge {{.o.Status}}">{{.o.Status}}</span></td></tr>
+      <tr><td>创建时间</td><td>{{.o.CreatedAt}}</td></tr>
+      {{if .o.PaidAt}}<tr><td>支付时间</td><td>{{.o.PaidAt}}</td></tr>{{end}}
+      {{if .o.ShippedAt}}<tr><td>发货时间</td><td>{{.o.ShippedAt}}</td></tr>{{end}}
+      {{if .o.CancelledAt}}<tr><td>取消时间</td><td>{{.o.CancelledAt}}</td></tr>{{end}}
+    </table>
+    {{if eq .o.Status "CREATED"}}
+    <form method="post" action="/orders/{{.o.OrderNo}}/pay" style="margin-top:16px">
+      <button type="submit" class="btn">立即支付</button>
+    </form>
+    {{end}}
+    <p style="margin-top:12px"><a href="/orders">← 返回订单列表</a></p>
+  </div>
+</div>
+</body>
+</html>

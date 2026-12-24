@@ -1,0 +1,50 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #333; line-height: 1.6; }
+a { color: #2b6cb0; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+nav { background: #1a202c; color: #fff; padding: 0 20px; display: flex; align-items: center; height: 52px; gap: 20px; }
+nav .brand { font-weight: 600; font-size: 16px; color: #fff; }
+nav a { color: #cbd5e0; font-size: 14px; }
+nav a:hover { color: #fff; text-decoration: none; }
+nav .spacer { flex: 1; }
+nav .user { color: #e2e8f0; font-size: 14px; }
+
+.container { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+.card { background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+h1 { font-size: 20px; margin-bottom: 16px; }
+h2 { font-size: 16px; margin-bottom: 12px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #edf2f7; }
+th { background: #f7fafc; color: #4a5568; font-weight: 600; }
+tr:hover { background: #fafbfc; }
+
+.btn { display: inline-block; background: #2b6cb0; color: #fff; border: none; padding: 8px 16px; border-radius: 5px; font-size: 14px; cursor: pointer; }
+.btn:hover { background: #2c5282; text-decoration: none; color: #fff; }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn.danger { background: #e53e3e; }
+.btn.gray { background: #718096; }
+.btn:disabled { background: #a0aec0; cursor: not-allowed; }
+
+form.inline { display: inline; }
+input, select { padding: 8px 10px; border: 1px solid #cbd5e0; border-radius: 5px; font-size: 14px; }
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; margin-bottom: 4px; font-size: 13px; color: #4a5568; }
+
+.pagination { margin-top: 16px; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+.badge.seckill { background: #fef2f2; color: #e53e3e; }
+.badge.CREATED { background: #fefcbf; color: #975a16; }
+.badge.PAID { background: #bee3f8; color: #2b6cb0; }
+.badge.SHIPPED { background: #c6f6d5; color: #276749; }
+.badge.CANCELLED { background: #e2e8f0; color: #4a5568; }
+
+.error { color: #e53e3e; margin-bottom: 12px; font-size: 14px; }
+.filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.filters input[type=text] { width: 220px; }
+.muted { color: #718096; font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.product-card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.product-card h3 { font-size: 15px; margin-bottom: 8px; }
+.price { color: #e53e3e; font-weight: 600; font-size: 16px; }

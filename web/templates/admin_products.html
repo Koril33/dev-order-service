@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>商品管理</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container">
+  <h1>商品管理</h1>
+  <div class="card" style="margin-bottom:20px">
+    <h2>上架新商品</h2>
+    <form method="post" action="/admin/products" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input type="text" name="name" placeholder="商品名" required>
+      <input type="text" name="category" placeholder="品类" required>
+      <input type="number" name="price" placeholder="价格(元)" required style="width:110px">
+      <input type="number" name="stock" placeholder="库存" required style="width:100px">
+      <label><input type="checkbox" name="is_seckill"> 秒杀</label>
+      <button type="submit" class="btn">上架</button>
+    </form>
+  </div>
+  <div class="card">
+    <table>
+      <tr><th>ID</th><th>名称</th><th>品类</th><th>价格</th><th>库存</th><th>秒杀</th></tr>
+      {{range .products}}
+      <tr><td>{{.ID}}</td><td>{{.Name}}</td><td>{{.Category}}</td><td>¥{{.Price}}</td><td>{{.Stock}}</td><td>{{if .IsSeckill}}是{{end}}</td></tr>
+      {{end}}
+    </table>
+  </div>
+</div>
+</body>
+</html>

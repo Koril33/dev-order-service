@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>登录</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<div class="container" style="max-width:400px">
+  <div class="card">
+    <h1>登录</h1>
+    {{if .error}}<div class="error">{{.error}}</div>{{end}}
+    <form method="post" action="/login">
+      <div class="form-row"><label>用户名</label><input type="text" name="username" required></div>
+      <div class="form-row"><label>密码</label><input type="password" name="password" required></div>
+      <button type="submit" class="btn">登录</button>
+      <a href="/register" class="btn gray">注册</a>
+    </form>
+  </div>
+</div>
+</body>
+</html>

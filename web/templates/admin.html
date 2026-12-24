@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>后台管理</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container">
+  <h1>后台管理</h1>
+  <div class="card">
+    <p style="margin-bottom:16px"><a href="/admin/products" class="btn">商品管理（上架）</a>
+    <a href="/admin/settings" class="btn">系统设置（支付超时）</a></p>
+    <p class="muted">管理员可上架商品、设置库存与秒杀标记、动态调整支付超时时间。</p>
+  </div>
+</div>
+</body>
+</html>

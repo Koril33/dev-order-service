@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>商品详情</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+{{template "nav" .}}
+<div class="container" style="max-width:600px">
+  <div class="card">
+    <h1>{{.product.Name}} {{if .product.IsSeckill}}<span class="badge seckill">秒杀</span>{{end}}</h1>
+    <div class="price" style="font-size:24px">¥{{.product.Price}}</div>
+    <div class="muted">分类：{{.product.Category}} · 库存：{{.product.Stock}}</div>
+    {{if .product.IsSeckill}}<div class="muted">秒杀商品，每人限购 1 件</div>{{end}}
+    <form method="post" action="/orders" style="margin-top:16px">
+      <input type="hidden" name="product_id" value="{{.product.ID}}">
+      <div class="form-row"><label>数量</label><input type="number" name="quantity" value="1" min="1" {{if eq .product.Stock 0}}disabled{{end}}></div>
+      <button type="submit" class="btn" {{if eq .product.Stock 0}}disabled{{end}}>立即下单</button>
+    </form>
+    <p style="margin-top:12px"><a href="/products">← 返回商品列表</a></p>
+  </div>
+</div>
+</body>
+</html>
