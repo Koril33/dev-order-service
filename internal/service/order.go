@@ -71,6 +71,11 @@ func (s *Service) CreateOrder(ctx context.Context, userID, productID int64, quan
 		}
 	}
 
+	// 确保 Redis 库存键存在（懒加载重建，Redis 重启后缓存丢失时从 PG 回填）
+	if stock, _ := s.Cache.GetStock(ctx, productID); stock < 0 {
+		_ = s.Cache.SetStock(ctx, productID, p.Stock)
+	}
+
 	// Redis 预扣库存（防超卖第一道）
 	after, err := s.Cache.DecrStock(ctx, productID)
 	if err != nil {
