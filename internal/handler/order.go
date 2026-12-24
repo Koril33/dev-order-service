@@ -77,7 +77,7 @@ func (h *Handler) orderList(c *gin.Context) {
 		"SELECT count(*) FROM orders o JOIN products p ON o.product_id=p.id WHERE "+where, userID, q, status).Scan(&total)
 
 	rows, err := h.svc.Pool.Query(c.Request.Context(),
-		"SELECT o.order_no, p.name, o.quantity, o.total_price, o.status, o.created_at "+
+		"SELECT o.order_no, p.name, o.quantity, o.total_price, o.status, to_char(o.created_at,'YYYY-MM-DD HH24:MI:SS') "+
 			"FROM orders o JOIN products p ON o.product_id=p.id WHERE "+where+
 			" ORDER BY o.created_at DESC LIMIT $4 OFFSET $5",
 		userID, q, status, size, (page-1)*size)
