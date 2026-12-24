@@ -1,0 +1,6 @@
+# 统一 LF 换行，避免 Windows CRLF 污染 Go 源码与模块文件
+*.go    text eol=lf
+go.mod  text eol=lf
+go.sum  text eol=lf
+*.md    text eol=lf
+.gitignore text eol=lf
