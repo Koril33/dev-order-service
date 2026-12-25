@@ -98,6 +98,9 @@ func (m *mockStore) CreateUser(ctx context.Context, username, passwordHash strin
 	}
 	return 1, nil
 }
+func (m *mockStore) OrderStatusRemain(ctx context.Context, userID int64, orderNo string) (string, int, error) {
+	return "CREATED", 60, nil
+}
 
 // ---- mock cache（内存实现）----
 

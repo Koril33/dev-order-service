@@ -1,18 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh">
-<head><meta charset="utf-8"><title>系统设置</title><link rel="stylesheet" href="/static/style.css"></head>
-<body>
-{{template "nav" .}}
-<div class="container" style="max-width:500px">
-  <div class="card">
-    <h1>系统设置</h1>
-    <p>当前支付超时时间：<strong>{{.timeout}}</strong> 秒</p>
-    <p class="muted">下单后超过此时长未支付，订单将自动取消并回补库存。修改后对新订单即时生效，无需重启。</p>
-    <form method="post" action="/admin/settings/timeout" style="margin-top:16px">
-      <div class="form-row"><label>支付超时（秒）</label><input type="number" name="seconds" value="{{.timeout}}" min="1"></div>
-      <button type="submit" class="btn">保存</button>
-    </form>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统设置</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-base-200 min-h-screen">
+{{template "navbar" .}}
+<main class="container mx-auto px-4 py-6 max-w-2xl">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h1 class="card-title">系统设置</h1>
+      <p>当前支付超时时间：<span class="badge badge-primary badge-lg">{{.timeout}} 秒</span></p>
+      <p class="text-sm opacity-60">下单后超过此时长未支付，订单将自动取消并回补库存。修改后对新订单即时生效，无需重启。</p>
+      <form method="post" action="/admin/settings/timeout" class="flex gap-2 mt-4">
+        <input type="number" name="seconds" value="{{.timeout}}" min="1" class="input input-bordered w-32">
+        <button type="submit" class="btn btn-primary">保存</button>
+      </form>
+    </div>
   </div>
-</div>
+</main>
 </body>
 </html>

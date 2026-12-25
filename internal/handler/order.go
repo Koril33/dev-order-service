@@ -90,8 +90,9 @@ func (h *Handler) orderDetail(c *gin.Context) {
 		c.String(http.StatusNotFound, "订单不存在")
 		return
 	}
+	status, remain, _ := h.svc.OrderStatusRemain(c.Request.Context(), userID, orderNo)
 	_, username := currentUser(c)
-	c.HTML(http.StatusOK, "order.html", gin.H{"username": username, "o": o})
+	c.HTML(http.StatusOK, "order.html", gin.H{"username": username, "o": o, "status": status, "remain": remain, "orderNo": orderNo})
 }
 
 func (h *Handler) me(c *gin.Context) {
@@ -108,4 +109,16 @@ func (h *Handler) recharge(c *gin.Context) {
 	}
 	_ = h.svc.Recharge(c.Request.Context(), userID, amount)
 	c.Redirect(http.StatusFound, "/me")
+}
+
+// orderStatusPartial 返回订单状态片段（htmx 轮询用）
+func (h *Handler) orderStatusPartial(c *gin.Context) {
+	userID, _ := currentUser(c)
+	orderNo := c.Param("id")
+	status, remain, err := h.svc.OrderStatusRemain(c.Request.Context(), userID, orderNo)
+	if err != nil {
+		c.String(http.StatusNotFound, "订单不存在")
+		return
+	}
+	c.HTML(http.StatusOK, "order_status.html", gin.H{"status": status, "remain": remain, "orderNo": orderNo})
 }

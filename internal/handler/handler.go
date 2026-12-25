@@ -45,6 +45,7 @@ func (h *Handler) Register(r *gin.Engine) {
 		auth.POST("/orders", h.createOrder)
 		auth.GET("/orders", h.orderList)
 		auth.GET("/orders/:id", h.orderDetail)
+		auth.GET("/orders/:id/status", h.orderStatusPartial)
 		auth.POST("/orders/:id/pay", h.payOrder)
 		auth.GET("/me", h.me)
 		auth.POST("/me/recharge", h.recharge)

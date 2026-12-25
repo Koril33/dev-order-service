@@ -203,3 +203,27 @@ func (s *PostgresStore) CreateUser(ctx context.Context, username, passwordHash s
 		username, passwordHash, balance).Scan(&id)
 	return id, err
 }
+
+// OrderStatusRemain 返回订单状态和支付剩余秒数（仅 CREATED 时有效，否则 0）
+func (s *PostgresStore) OrderStatusRemain(ctx context.Context, userID int64, orderNo string) (string, int, error) {
+	var status string
+	var remain int
+	err := s.pool.QueryRow(ctx,
+		`SELECT o.status,
+		        CASE WHEN o.status='CREATED' THEN
+		            GREATEST((SELECT value::int FROM settings WHERE key='payment_timeout_seconds'), 0) -
+		            EXTRACT(EPOCH FROM (now() - o.created_at))::int
+		        ELSE 0 END
+		 FROM orders o WHERE o.order_no=$1 AND o.user_id=$2`,
+		orderNo, userID).Scan(&status, &remain)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", 0, ErrOrderNotFound
+		}
+		return "", 0, err
+	}
+	if remain < 0 {
+		remain = 0
+	}
+	return status, remain, nil
+}

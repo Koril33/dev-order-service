@@ -1,0 +1,26 @@
+{{define "order_status"}}
+{{if eq .status "CREATED"}}
+<div class="flex flex-wrap items-center gap-4">
+  <span class="badge badge-warning badge-lg">待支付</span>
+  <div class="flex items-center gap-2">
+    <span class="countdown font-mono text-3xl">
+      <span style="--value:{{.remain}};" aria-live="polite" aria-label="{{.remain}}">{{.remain}}</span>
+    </span>
+    <span class="opacity-60">秒后超时取消</span>
+  </div>
+  <form method="post" action="/orders/{{.orderNo}}/pay">
+    <button type="submit" class="btn btn-primary">立即支付</button>
+  </form>
+</div>
+{{else if eq .status "PAID"}}
+<div class="flex items-center gap-3">
+  <span class="badge badge-info badge-lg">已支付</span>
+  <span class="loading loading-spinner loading-sm"></span>
+  <span class="opacity-60">等待发货...</span>
+</div>
+{{else if eq .status "SHIPPED"}}
+<span class="badge badge-success badge-lg">已发货</span>
+{{else if eq .status "CANCELLED"}}
+<span class="badge badge-error badge-lg">已取消（超时未支付，库存已回补）</span>
+{{end}}
+{{end}}

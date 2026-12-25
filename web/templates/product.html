@@ -1,21 +1,32 @@
 <!DOCTYPE html>
-<html lang="zh">
-<head><meta charset="utf-8"><title>商品详情</title><link rel="stylesheet" href="/static/style.css"></head>
-<body>
-{{template "nav" .}}
-<div class="container" style="max-width:600px">
-  <div class="card">
-    <h1>{{.product.Name}} {{if .product.IsSeckill}}<span class="badge seckill">秒杀</span>{{end}}</h1>
-    <div class="price" style="font-size:24px">¥{{.product.Price}}</div>
-    <div class="muted">分类：{{.product.Category}} · 库存：{{.product.Stock}}</div>
-    {{if .product.IsSeckill}}<div class="muted">秒杀商品，每人限购 1 件</div>{{end}}
-    <form method="post" action="/orders" style="margin-top:16px">
-      <input type="hidden" name="product_id" value="{{.product.ID}}">
-      <div class="form-row"><label>数量</label><input type="number" name="quantity" value="1" min="1" {{if eq .product.Stock 0}}disabled{{end}}></div>
-      <button type="submit" class="btn" {{if eq .product.Stock 0}}disabled{{end}}>立即下单</button>
-    </form>
-    <p style="margin-top:12px"><a href="/products">← 返回商品列表</a></p>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品详情</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
+</head>
+<body class="bg-base-200 min-h-screen">
+{{template "navbar" .}}
+<main class="container mx-auto px-4 py-6 max-w-2xl">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h1 class="card-title text-2xl">{{.product.Name}} {{if .product.IsSeckill}}<span class="badge badge-error">秒杀</span>{{end}}</h1>
+      <p class="text-error font-bold text-3xl">¥{{.product.Price}}</p>
+      <p class="opacity-60">分类：{{.product.Category}} · 库存：{{.product.Stock}}</p>
+      {{if .product.IsSeckill}}<div role="alert" class="alert alert-warning">秒杀商品，每人限购 1 件</div>{{end}}
+      <form method="post" action="/orders" class="flex gap-2 items-end mt-4">
+        <input type="hidden" name="product_id" value="{{.product.ID}}">
+        <div class="form-control">
+          <label class="label"><span class="label-text">数量</span></label>
+          <input type="number" name="quantity" value="1" min="1" class="input input-bordered w-24">
+        </div>
+        <button type="submit" class="btn btn-primary" {{if eq .product.Stock 0}}disabled{{end}}>立即下单</button>
+      </form>
+      <p class="mt-4"><a href="/products" class="link">← 返回商品列表</a></p>
+    </div>
   </div>
-</div>
+</main>
 </body>
 </html>

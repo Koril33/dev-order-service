@@ -28,6 +28,9 @@ type OrderService interface {
 	// 认证
 	Login(ctx context.Context, username, password string) (int64, error)
 	Register(ctx context.Context, username, password string) (int64, error)
+
+	// 订单状态（供 htmx 轮询）
+	OrderStatusRemain(ctx context.Context, userID int64, orderNo string) (string, int, error)
 }
 
 // ---- 查询方法（委托 store）----
@@ -58,6 +61,10 @@ func (s *Service) Recharge(ctx context.Context, userID int64, amount int) error 
 
 func (s *Service) AdminListProducts(ctx context.Context, limit int) ([]db.Product, error) {
 	return s.Store.AdminListProducts(ctx, limit)
+}
+
+func (s *Service) OrderStatusRemain(ctx context.Context, userID int64, orderNo string) (string, int, error) {
+	return s.Store.OrderStatusRemain(ctx, userID, orderNo)
 }
 
 // AdminCreateProduct 上架商品 + Redis 预热库存

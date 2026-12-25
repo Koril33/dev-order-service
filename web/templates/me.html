@@ -1,21 +1,38 @@
 <!DOCTYPE html>
-<html lang="zh">
-<head><meta charset="utf-8"><title>个人中心</title><link rel="stylesheet" href="/static/style.css"></head>
-<body>
-{{template "nav" .}}
-<div class="container" style="max-width:500px">
-  <div class="card">
-    <h1>个人中心</h1>
-    <table>
-      <tr><td>用户名</td><td>{{.username}}</td></tr>
-      <tr><td>余额</td><td>¥{{.balance}}</td></tr>
-      <tr><td>订单数</td><td>{{.orderCount}}</td></tr>
-    </table>
-    <form method="post" action="/me/recharge" style="margin-top:16px">
-      <div class="form-row"><label>充值金额（元）</label><input type="number" name="amount" value="100" min="1"></div>
-      <button type="submit" class="btn">充值</button>
-    </form>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人中心</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
+</head>
+<body class="bg-base-200 min-h-screen">
+{{template "navbar" .}}
+<main class="container mx-auto px-4 py-6 max-w-2xl">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h1 class="card-title">个人中心</h1>
+      <div class="stats stats-vertical sm:stats-horizontal shadow">
+        <div class="stat">
+          <div class="stat-title">用户名</div>
+          <div class="stat-value text-lg">{{.username}}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-title">余额</div>
+          <div class="stat-value text-error">¥{{.balance}}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-title">订单数</div>
+          <div class="stat-value">{{.orderCount}}</div>
+        </div>
+      </div>
+      <form method="post" action="/me/recharge" class="flex gap-2 mt-4">
+        <input type="number" name="amount" value="100" min="1" class="input input-bordered w-32">
+        <button type="submit" class="btn btn-primary">充值</button>
+      </form>
+    </div>
   </div>
-</div>
+</main>
 </body>
 </html>

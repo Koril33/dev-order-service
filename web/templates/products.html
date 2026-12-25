@@ -1,46 +1,59 @@
 <!DOCTYPE html>
-<html lang="zh">
-<head><meta charset="utf-8"><title>商品</title><link rel="stylesheet" href="/static/style.css"></head>
-<body>
-{{template "nav" .}}
-<div class="container">
-  <h1>商品列表</h1>
-  <div class="filters">
-    <form method="get" action="/products" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <input type="text" name="q" value="{{.q}}" placeholder="搜索商品名">
-      <select name="category">
-        <option value="">全部分类</option>
-        {{range .categories}}<option value="{{.}}" {{if eq $.category .}}selected{{end}}>{{.}}</option>{{end}}
-      </select>
-      <select name="sort">
-        <option value="">默认排序</option>
-        <option value="price_asc" {{if eq .sort "price_asc"}}selected{{end}}>价格升序</option>
-        <option value="price_desc" {{if eq .sort "price_desc"}}selected{{end}}>价格降序</option>
-        <option value="stock_desc" {{if eq .sort "stock_desc"}}selected{{end}}>库存最多</option>
-        <option value="newest" {{if eq .sort "newest"}}selected{{end}}>最新上架</option>
-      </select>
-      <button type="submit" class="btn">搜索</button>
-    </form>
-  </div>
-  <div class="grid">
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
+</head>
+<body class="bg-base-200 min-h-screen">
+{{template "navbar" .}}
+<main class="container mx-auto px-4 py-6 max-w-6xl">
+  <h1 class="text-2xl font-bold mb-4">商品列表</h1>
+  <form method="get" action="/products" class="flex flex-wrap gap-2 mb-6">
+    <input type="text" name="q" value="{{.q}}" placeholder="搜索商品名" class="input input-bordered w-48">
+    <select name="category" class="select select-bordered">
+      <option value="">全部分类</option>
+      {{range .categories}}<option value="{{.}}" {{if eq $.category .}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+    <select name="sort" class="select select-bordered">
+      <option value="">默认排序</option>
+      <option value="price_asc" {{if eq .sort "price_asc"}}selected{{end}}>价格升序</option>
+      <option value="price_desc" {{if eq .sort "price_desc"}}selected{{end}}>价格降序</option>
+      <option value="stock_desc" {{if eq .sort "stock_desc"}}selected{{end}}>库存最多</option>
+      <option value="newest" {{if eq .sort "newest"}}selected{{end}}>最新上架</option>
+    </select>
+    <button type="submit" class="btn btn-primary">搜索</button>
+  </form>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
     {{range .products}}
-    <div class="product-card">
-      <h3><a href="/products/{{.ID}}">{{.Name}}</a> {{if .IsSeckill}}<span class="badge seckill">秒杀</span>{{end}}</h3>
-      <div class="price">¥{{.Price}}</div>
-      <div class="muted">库存 {{.Stock}} · {{.Category}}</div>
-      <form method="post" action="/orders" class="inline" style="margin-top:10px">
-        <input type="hidden" name="product_id" value="{{.ID}}">
-        <input type="hidden" name="quantity" value="1">
-        <button type="submit" class="btn small" {{if eq .Stock 0}}disabled{{end}}>下单</button>
-      </form>
+    <div class="card bg-base-100 shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="card-title text-base">
+          <a href="/products/{{.ID}}" class="link link-hover">{{.Name}}</a>
+          {{if .IsSeckill}}<span class="badge badge-error badge-sm">秒杀</span>{{end}}
+        </h2>
+        <p class="text-error font-bold text-xl">¥{{.Price}}</p>
+        <p class="text-sm opacity-60">{{.Category}} · 库存 {{.Stock}}</p>
+        <div class="card-actions justify-end mt-2">
+          <form method="post" action="/orders">
+            <input type="hidden" name="product_id" value="{{.ID}}">
+            <input type="hidden" name="quantity" value="1">
+            <button type="submit" class="btn btn-sm btn-primary" {{if eq .Stock 0}}disabled{{end}}>下单</button>
+          </form>
+        </div>
+      </div>
     </div>
     {{end}}
   </div>
-  <div class="pagination">
-    <span class="muted">共 {{.total}} 件 · 第 {{.page}}/{{.pages}} 页</span>
-    {{if gt .page 1}}<a href="?page={{sub .page 1}}&q={{.q}}&category={{.category}}&sort={{.sort}}">上一页</a>{{end}}
-    {{if lt .page .pages}}<a href="?page={{add .page 1}}&q={{.q}}&category={{.category}}&sort={{.sort}}">下一页</a>{{end}}
+
+  <div class="join mt-6">
+    {{if gt .page 1}}<a class="join-item btn" href="?page={{sub .page 1}}&q={{.q}}&category={{.category}}&sort={{.sort}}">«</a>{{end}}
+    <button class="join-item btn btn-disabled">第 {{.page}}/{{.pages}} 页 · 共 {{.total}} 件</button>
+    {{if lt .page .pages}}<a class="join-item btn" href="?page={{add .page 1}}&q={{.q}}&category={{.category}}&sort={{.sort}}">»</a>{{end}}
   </div>
-</div>
+</main>
 </body>
 </html>

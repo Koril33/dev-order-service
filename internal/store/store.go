@@ -52,6 +52,9 @@ type Store interface {
 	// 认证
 	FindUserByUsername(ctx context.Context, username string) (int64, string, error)
 	CreateUser(ctx context.Context, username, passwordHash string, balance int) (int64, error)
+
+	// 订单状态（供 htmx 轮询）
+	OrderStatusRemain(ctx context.Context, userID int64, orderNo string) (string, int, error)
 }
 
 // PostgresStore 是 Store 的真实实现

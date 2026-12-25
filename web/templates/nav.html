@@ -1,12 +1,19 @@
-{{define "nav"}}
-<nav>
-  <span class="brand">订单系统</span>
-  <a href="/products">商品</a>
-  <a href="/orders">我的订单</a>
-  <a href="/me">个人中心</a>
-  {{if eq .username "admin"}}<a href="/admin">后台管理</a>{{end}}
-  <span class="spacer"></span>
-  <span class="user">{{.username}}</span>
-  <a href="/logout">登出</a>
-</nav>
+{{define "navbar"}}
+<div class="navbar bg-base-100 shadow-sm">
+  <div class="navbar-start">
+    <a href="/products" class="btn btn-ghost text-xl">🛒 订单系统</a>
+  </div>
+  <div class="navbar-center hidden lg:flex">
+    <ul class="menu menu-horizontal px-1">
+      <li><a href="/products">商品</a></li>
+      <li><a href="/orders">我的订单</a></li>
+      <li><a href="/me">个人中心</a></li>
+      {{if eq .username "admin"}}<li><a href="/admin">后台管理</a></li>{{end}}
+    </ul>
+  </div>
+  <div class="navbar-end gap-2">
+    <span class="text-sm opacity-70">{{.username}}</span>
+    <a href="/logout" class="btn btn-sm btn-ghost">登出</a>
+  </div>
+</div>
 {{end}}
