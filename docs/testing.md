@@ -202,3 +202,36 @@ go test ./... -race -count=1
 4. 写端到端测试（真实 MQ 链路）。
 5. 跑 `go test -race -count=1` 全绿。
 6. 提交，纳入后续 CI（如需要）。
+
+## 十、测试结果记录（实际执行，2026-12）
+
+| 层 | 用例数 | 结果 |
+|---|---|---|
+| 单元测试（mock + 故障注入） | 6 | ✅ 全绿 |
+| handler 测试（httptest + mock） | 5 | ✅ 全绿 |
+| 集成测试（真实依赖 + 并发） | 14 | ✅ 全绿 |
+| 端到端测试（真实 MQ 链路） | 2 | ✅ 全绿 |
+| **合计** | **27** | ✅ `go test -race -count=1` 无数据竞争 |
+
+关键并发正确性已验证：
+
+- 并发不超卖（100 goroutine 抢 10 件）✅
+- 并发限购（同用户并发只成功 1 单）✅
+- 并发重复支付（余额只扣一次）✅
+- 余额并发支付（只够 1 单时只成功 1 单）✅
+- 支付 vs 取消竞争（50 轮，三者一致）✅
+- Redis 虚高 PG 兑底不超卖 ✅
+- 超时取消真实 MQ 链路 ✅
+
+## 十一、已发现并修复的问题记录
+
+| # | 问题 | 原因 | 修复 |
+|---|---|---|---|
+| 1 | 订单列表显示“暂无订单” | `created_at`（timestamptz）Scan 到 Go string 字段失败，每行被静默跳过 | SQL 用 `to_char(created_at,'YYYY-MM-DD HH24:MI:SS')` 转换 |
+| 2 | 支付超时被测试残留改为 15 秒 | 手工测试超时取消时改了 settings 未恢复 | 改回 60 秒；后台可动态调整 |
+| 3 | Redis 重启后库存缓存丢失，下单报库存不足 | Redis 内存数据不持久（被 kill 重启） | 下单时懒加载：库存键不存在时从 PG 回填 |
+| 4 | 8080 端口被 nginx stub_status 占用，order-server 冲突 | nginx-exporter 的 stub_status 用了 8080 | stub_status 改到 8081 |
+| 5 | 部署脚本 git pull 报 safe.directory | 目录属主与执行用户不一致 | git 配置 `safe.directory`；clone 后 chown app |
+| 6 | Redis RDB 无法持久化（Read-only file system） | Debian redis 默认 `ProtectSystem=strict`，`/data/redis` 不在白名单 | systemd drop-in 加 `ReadWritePaths=/data/redis` |
+
+> 架构改造后新增测试未发现新的业务逻辑 bug，说明核心正确性（防超卖、幂等、竞争、发件箱）符合设计。
