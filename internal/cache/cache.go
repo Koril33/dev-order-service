@@ -26,11 +26,16 @@ type RedisCache struct {
 }
 
 func New(addr, password string) *RedisCache {
+	return NewWithDB(addr, password, 0)
+}
+
+// NewWithDB 指定 Redis db 编号（测试用 db15 隔离）
+func NewWithDB(addr, password string, db int) *RedisCache {
 	return &RedisCache{
 		rdb: redis.NewClient(&redis.Options{
 			Addr:     addr,
 			Password: password,
-			DB:       0,
+			DB:       db,
 		}),
 	}
 }
