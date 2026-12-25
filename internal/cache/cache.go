@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -14,9 +13,9 @@ type Cache interface {
 	Ping(ctx context.Context) error
 	SetStock(ctx context.Context, productID int64, stock int) error
 	GetStock(ctx context.Context, productID int64) (int, error)
-	DecrStock(ctx context.Context, productID int64) (int64, error)
-	IncrStock(ctx context.Context, productID int64) error
-	MarkSeckillBought(ctx context.Context, userID, productID int64, ttl time.Duration) (bool, error)
+	DecrStock(ctx context.Context, productID int64, quantity int) (int64, error)
+	IncrStock(ctx context.Context, productID int64, quantity int) error
+	MarkSeckillBought(ctx context.Context, userID, productID int64) (bool, error)
 	ClearSeckillBought(ctx context.Context, userID, productID int64) error
 }
 
@@ -63,20 +62,20 @@ func (c *RedisCache) GetStock(ctx context.Context, productID int64) (int, error)
 	return strconv.Atoi(v)
 }
 
-func (c *RedisCache) DecrStock(ctx context.Context, productID int64) (int64, error) {
-	return c.rdb.Decr(ctx, stockKey(productID)).Result()
+func (c *RedisCache) DecrStock(ctx context.Context, productID int64, quantity int) (int64, error) {
+	return c.rdb.DecrBy(ctx, stockKey(productID), int64(quantity)).Result()
 }
 
-func (c *RedisCache) IncrStock(ctx context.Context, productID int64) error {
-	return c.rdb.Incr(ctx, stockKey(productID)).Err()
+func (c *RedisCache) IncrStock(ctx context.Context, productID int64, quantity int) error {
+	return c.rdb.IncrBy(ctx, stockKey(productID), int64(quantity)).Err()
 }
 
 func seckillKey(userID, productID int64) string {
 	return fmt.Sprintf("seckill:user:%d:%d", userID, productID)
 }
 
-func (c *RedisCache) MarkSeckillBought(ctx context.Context, userID, productID int64, ttl time.Duration) (bool, error) {
-	return c.rdb.SetNX(ctx, seckillKey(userID, productID), "1", ttl).Result()
+func (c *RedisCache) MarkSeckillBought(ctx context.Context, userID, productID int64) (bool, error) {
+	return c.rdb.SetNX(ctx, seckillKey(userID, productID), "1", 0).Result()
 }
 
 func (c *RedisCache) ClearSeckillBought(ctx context.Context, userID, productID int64) error {

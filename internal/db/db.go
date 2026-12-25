@@ -88,11 +88,13 @@ var migrationSQL = []string{
 		quantity INT NOT NULL,
 		total_price INT NOT NULL,
 		status TEXT NOT NULL DEFAULT 'CREATED',
+		expires_at TIMESTAMPTZ,
 		created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 		paid_at TIMESTAMPTZ,
 		shipped_at TIMESTAMPTZ,
 		cancelled_at TIMESTAMPTZ
 	)`,
+	`ALTER TABLE orders ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ`,
 	`CREATE TABLE IF NOT EXISTS settings (
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL

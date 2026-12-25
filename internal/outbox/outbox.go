@@ -15,8 +15,8 @@ import (
 
 // Message 发件箱消息载荷
 type Message struct {
-	OrderNo        string `json:"order_no"`
-	TimeoutSeconds int    `json:"timeout_seconds,omitempty"`
+	OrderNo   string    `json:"order_no"`
+	ExpiresAt time.Time `json:"expires_at,omitempty"`
 }
 
 // Add 在同一事务里写发件箱记录（与业务数据原子提交）
@@ -59,13 +59,13 @@ func RelayPending(ctx context.Context, pool *pgxpool.Pool, m *mq.MQ) {
 			log.Printf("outbox payload parse: %v", err)
 			continue
 		}
-		queue, delay := route(r.eventType, msg)
+		queue, deliverAt := route(r.eventType, msg)
 		if queue == "" {
 			log.Printf("outbox unknown event type: %s", r.eventType)
 			_, _ = pool.Exec(ctx, "UPDATE outbox SET status='sent' WHERE id=$1", r.id)
 			continue
 		}
-		if err := m.Publish(ctx, queue, []byte(r.payload), delay); err != nil {
+		if err := m.Publish(ctx, queue, []byte(r.payload), deliverAt); err != nil {
 			log.Printf("outbox publish %s: %v", r.eventType, err)
 			continue // 保持 pending，下次重试
 		}
@@ -75,13 +75,13 @@ func RelayPending(ctx context.Context, pool *pgxpool.Pool, m *mq.MQ) {
 	}
 }
 
-func route(eventType string, msg Message) (string, time.Duration) {
+func route(eventType string, msg Message) (string, time.Time) {
 	switch eventType {
 	case db.EventOrderCreated:
-		return mq.QueueTimeout, time.Duration(msg.TimeoutSeconds) * time.Second
+		return mq.QueueTimeout, msg.ExpiresAt
 	case db.EventOrderPaid:
-		return mq.QueueShipped, 0
+		return mq.QueueShipped, time.Time{}
 	default:
-		return "", 0
+		return "", time.Time{}
 	}
 }

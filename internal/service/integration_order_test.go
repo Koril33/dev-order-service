@@ -98,6 +98,17 @@ func (s *IntegrationSuite) TestSeckillRebuyAfterCancel() {
 	s.NoError(err, "取消后应可再次购买")
 }
 
+// I15 库存按数量扣减（Redis 与 PG 一致）
+func (s *IntegrationSuite) TestCreateOrderQuantity() {
+	pid := s.newTestProduct(50, false)
+	uid := s.newTestUser(1000)
+	_, err := s.svc.CreateOrder(context.Background(), uid, pid, 3)
+	s.Require().NoError(err)
+	s.Equal(47, s.productStock(pid), "PG 应扣 3 件")
+	redisStock, _ := s.c.GetStock(context.Background(), pid)
+	s.Equal(47, redisStock, "Redis 应扣 3 件")
+}
+
 // I13 Redis 库存虚高，PG 条件更新兜底不超卖
 func (s *IntegrationSuite) TestRedisInflatedPGGuards() {
 	pid := s.newTestProduct(1, false)

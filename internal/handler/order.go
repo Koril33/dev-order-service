@@ -24,8 +24,10 @@ func (h *Handler) createOrder(c *gin.Context) {
 		switch err {
 		case store.ErrStockInsufficient:
 			msg = "库存不足"
-		case service.ErrSeckillLimited:
+		case store.ErrSeckillLimited:
 			msg = "秒杀商品每人限购1件"
+		case service.ErrSeckillQuantityInvalid:
+			msg = "秒杀商品数量必须为1"
 		case store.ErrOrderNotFound:
 			msg = "商品不存在"
 		}
@@ -44,6 +46,8 @@ func (h *Handler) payOrder(c *gin.Context) {
 		switch err {
 		case store.ErrBalanceInsufficient:
 			msg = "余额不足，请先充值"
+		case store.ErrOrderExpired:
+			msg = "订单已超时，无法支付"
 		case store.ErrOrderNotPayable:
 			msg = "订单状态不可支付（可能已超时取消）"
 		case store.ErrOrderNotFound:
@@ -121,4 +125,19 @@ func (h *Handler) orderStatusPartial(c *gin.Context) {
 		return
 	}
 	c.HTML(http.StatusOK, "order_status.html", gin.H{"status": status, "remain": remain, "orderNo": orderNo})
+}
+
+// cancelOrder 主动取消订单（仅 CREATED 状态，幂等）
+func (h *Handler) cancelOrder(c *gin.Context) {
+	userID, _ := currentUser(c)
+	orderNo := c.Param("id")
+	if _, err := h.svc.GetOrder(c.Request.Context(), userID, orderNo); err != nil {
+		c.String(http.StatusNotFound, "订单不存在")
+		return
+	}
+	if err := h.svc.CancelOrder(c.Request.Context(), orderNo); err != nil {
+		c.HTML(http.StatusOK, "error.html", gin.H{"message": "取消失败", "back": "/orders/" + orderNo})
+		return
+	}
+	c.Redirect(http.StatusFound, "/orders/"+orderNo)
 }

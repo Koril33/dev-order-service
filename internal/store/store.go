@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,20 +14,23 @@ import (
 
 // 业务错误（PG 层产生）
 var (
-	ErrStockInsufficient = errors.New("库存不足")
-	ErrOrderNotPayable   = errors.New("订单状态不可支付")
+	ErrStockInsufficient  = errors.New("库存不足")
+	ErrOrderNotPayable    = errors.New("订单状态不可支付")
 	ErrBalanceInsufficient = errors.New("余额不足")
-	ErrOrderNotFound     = errors.New("订单不存在")
+	ErrOrderNotFound      = errors.New("订单不存在")
+	ErrSeckillLimited     = errors.New("秒杀商品每人限购1件")
+	ErrOrderExpired       = errors.New("订单已超时")
 )
 
 // CreateOrderParams 下单事务参数
 type CreateOrderParams struct {
-	OrderNo        string
-	UserID         int64
-	ProductID      int64
-	Quantity       int
-	TotalPrice     int
-	TimeoutSeconds int
+	OrderNo    string
+	UserID     int64
+	ProductID  int64
+	Quantity   int
+	TotalPrice int
+	IsSeckill  bool
+	ExpiresAt  time.Time
 }
 
 // Store 抽象 PG 操作（供 service 依赖，测试可 mock）
@@ -84,16 +88,29 @@ func (s *PostgresStore) CreateOrderTx(ctx context.Context, p CreateOrderParams) 
 	}
 	defer tx.Rollback(ctx)
 
+	// 秒杀限购 DB 兜底（Redis SETNX 是并发防护，DB 是真相）
+	if p.IsSeckill {
+		var cnt int
+		if err := tx.QueryRow(ctx,
+			"SELECT count(*) FROM orders WHERE user_id=$1 AND product_id=$2 AND status IN ('CREATED','PAID','SHIPPED')",
+			p.UserID, p.ProductID).Scan(&cnt); err != nil {
+			return err
+		}
+		if cnt > 0 {
+			return ErrSeckillLimited
+		}
+	}
+
 	ct, err := tx.Exec(ctx, "UPDATE products SET stock=stock-$1 WHERE id=$2 AND stock >= $1", p.Quantity, p.ProductID)
 	if err != nil || ct.RowsAffected() == 0 {
 		return ErrStockInsufficient
 	}
 	if _, err := tx.Exec(ctx,
-		"INSERT INTO orders(order_no, user_id, product_id, quantity, total_price, status) VALUES($1,$2,$3,$4,$5,$6)",
-		p.OrderNo, p.UserID, p.ProductID, p.Quantity, p.TotalPrice, db.StatusCreated); err != nil {
+		"INSERT INTO orders(order_no, user_id, product_id, quantity, total_price, status, expires_at) VALUES($1,$2,$3,$4,$5,$6,$7)",
+		p.OrderNo, p.UserID, p.ProductID, p.Quantity, p.TotalPrice, db.StatusCreated, p.ExpiresAt); err != nil {
 		return err
 	}
-	if err := outbox.Add(ctx, tx, db.EventOrderCreated, outbox.Message{OrderNo: p.OrderNo, TimeoutSeconds: p.TimeoutSeconds}); err != nil {
+	if err := outbox.Add(ctx, tx, db.EventOrderCreated, outbox.Message{OrderNo: p.OrderNo, ExpiresAt: p.ExpiresAt}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -102,9 +119,19 @@ func (s *PostgresStore) CreateOrderTx(ctx context.Context, p CreateOrderParams) 
 // PayOrderTx 事务：条件更新 CREATED→PAID + 扣余额 + 写发件箱
 func (s *PostgresStore) PayOrderTx(ctx context.Context, userID int64, orderNo string) error {
 	var total int
-	err := s.pool.QueryRow(ctx, "SELECT total_price FROM orders WHERE order_no=$1 AND user_id=$2", orderNo, userID).Scan(&total)
+	var status string
+	var expiresAt *time.Time
+	err := s.pool.QueryRow(ctx,
+		"SELECT total_price, status, expires_at FROM orders WHERE order_no=$1 AND user_id=$2", orderNo, userID).
+		Scan(&total, &status, &expiresAt)
 	if err != nil {
 		return ErrOrderNotFound
+	}
+	if status != db.StatusCreated {
+		return ErrOrderNotPayable
+	}
+	if expiresAt != nil && time.Now().After(*expiresAt) {
+		return ErrOrderExpired
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -113,7 +140,7 @@ func (s *PostgresStore) PayOrderTx(ctx context.Context, userID int64, orderNo st
 	}
 	defer tx.Rollback(ctx)
 
-	ct, err := tx.Exec(ctx, "UPDATE orders SET status=$1, paid_at=now() WHERE order_no=$2 AND status=$3",
+	ct, err := tx.Exec(ctx, "UPDATE orders SET status=$1, paid_at=now() WHERE order_no=$2 AND status=$3 AND (expires_at IS NULL OR expires_at > now())",
 		db.StatusPaid, orderNo, db.StatusCreated)
 	if err != nil || ct.RowsAffected() == 0 {
 		return ErrOrderNotPayable

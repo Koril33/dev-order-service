@@ -12,6 +12,7 @@ type OrderService interface {
 	// 业务
 	CreateOrder(ctx context.Context, userID, productID int64, quantity int) (string, error)
 	PayOrder(ctx context.Context, userID int64, orderNo string) error
+	CancelOrder(ctx context.Context, orderNo string) error
 	SettingTimeout(ctx context.Context, def int) int
 	SetSettingTimeout(ctx context.Context, seconds int) error
 

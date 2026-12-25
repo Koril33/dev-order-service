@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/Koril33/dev-order-service/internal/db"
 	"github.com/Koril33/dev-order-service/internal/store"
@@ -93,4 +94,16 @@ func (s *IntegrationSuite) TestShipOrderNotPaid() {
 
 	s.Require().NoError(s.svc.ShipOrder(context.Background(), orderNo))
 	s.Equal(db.StatusCreated, s.orderStatus(orderNo), "未支付订单发货后状态应仍为 CREATED")
+}
+
+// I16 超时订单无法支付（expires_at 过期后拒绝）
+func (s *IntegrationSuite) TestPayExpiredOrder() {
+	s.Require().NoError(s.svc.SetSettingTimeout(context.Background(), 1))
+	pid := s.newTestProduct(50, false)
+	uid := s.newTestUser(1000)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+
+	time.Sleep(2 * time.Second) // 等订单超时
+	err := s.svc.PayOrder(context.Background(), uid, orderNo)
+	s.ErrorIs(err, store.ErrOrderExpired)
 }

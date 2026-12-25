@@ -75,5 +75,6 @@ func (m *mockOrderService) Register(ctx context.Context, username, password stri
 func (m *mockOrderService) OrderStatusRemain(ctx context.Context, userID int64, orderNo string) (string, int, error) {
 	return "CREATED", 60, nil
 }
+func (m *mockOrderService) CancelOrder(ctx context.Context, orderNo string) error { return nil }
 
 var _ service.OrderService = (*mockOrderService)(nil)

@@ -31,7 +31,7 @@ func TestSeckillLimited(t *testing.T) {
 	_, err := svc.CreateOrder(ctx, 1, 1, 1)
 	require.NoError(t, err)
 	_, err = svc.CreateOrder(ctx, 1, 1, 1)
-	require.ErrorIs(t, err, ErrSeckillLimited)
+	require.ErrorIs(t, err, store.ErrSeckillLimited)
 }
 
 // U3 金额计算：total_price = price × quantity
@@ -59,6 +59,16 @@ func TestSettingTimeoutDefault(t *testing.T) {
 	}}
 	svc := New(st, newMockCache())
 	require.Equal(t, 60, svc.SettingTimeout(context.Background(), 60))
+}
+
+// U2b 秒杀商品数量必须为 1
+func TestSeckillQuantityInvalid(t *testing.T) {
+	st := &mockStore{getProductFn: func(ctx context.Context, id int64) (db.Product, error) {
+		return db.Product{ID: id, IsSeckill: true, Price: 100, Stock: 10}, nil
+	}}
+	svc := New(st, newMockCache())
+	_, err := svc.CreateOrder(context.Background(), 1, 1, 2)
+	require.ErrorIs(t, err, ErrSeckillQuantityInvalid)
 }
 
 // U5 故障注入：Redis 扣减成功但 PG 事务失败 → 补偿回补库存
@@ -98,5 +108,5 @@ func TestCreateOrderPGFailureClearsSeckill(t *testing.T) {
 	// 限购标记应被清除：可再次购买
 	_, err = svc.CreateOrder(ctx, 1, 1, 1)
 	require.ErrorIs(t, err, store.ErrStockInsufficient) // 仍失败是 PG 失败，而非限购
-	require.NotErrorIs(t, err, ErrSeckillLimited)
+	require.NotErrorIs(t, err, store.ErrSeckillLimited)
 }

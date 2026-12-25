@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/Koril33/dev-order-service/internal/db"
 	"github.com/Koril33/dev-order-service/internal/store"
@@ -123,15 +122,15 @@ func (m *mockCache) GetStock(ctx context.Context, id int64) (int, error) {
 	}
 	return -1, nil
 }
-func (m *mockCache) DecrStock(ctx context.Context, id int64) (int64, error) {
-	m.stocks[id]--
+func (m *mockCache) DecrStock(ctx context.Context, id int64, quantity int) (int64, error) {
+	m.stocks[id] -= int64(quantity)
 	return m.stocks[id], nil
 }
-func (m *mockCache) IncrStock(ctx context.Context, id int64) error {
-	m.stocks[id]++
+func (m *mockCache) IncrStock(ctx context.Context, id int64, quantity int) error {
+	m.stocks[id] += int64(quantity)
 	return nil
 }
-func (m *mockCache) MarkSeckillBought(ctx context.Context, uid, pid int64, ttl time.Duration) (bool, error) {
+func (m *mockCache) MarkSeckillBought(ctx context.Context, uid, pid int64) (bool, error) {
 	key := fmt.Sprintf("%d:%d", uid, pid)
 	if m.seckill[key] {
 		return false, nil

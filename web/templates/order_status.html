@@ -7,8 +7,12 @@
     </span>
     <span class="opacity-60">秒后超时取消</span>
   </div>
-  <form method="post" action="/orders/{{.orderNo}}/pay">
+  <form method="post" action="/orders/{{.orderNo}}/pay" class="inline">
     <button type="submit" class="btn btn-primary">立即支付</button>
+  </form>
+  <form method="post" action="/orders/{{.orderNo}}/cancel" class="inline"
+        onsubmit="return confirm('确认取消该订单？库存将回补')">
+    <button type="submit" class="btn btn-ghost">取消订单</button>
   </form>
 </div>
 {{else if eq .status "PAID"}}

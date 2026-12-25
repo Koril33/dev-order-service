@@ -6,6 +6,8 @@ import (
 	"log"
 	"time"
 
+	amqp "github.com/rabbitmq/amqp091-go"
+
 	"github.com/Koril33/dev-order-service/internal/cache"
 	"github.com/Koril33/dev-order-service/internal/config"
 	"github.com/Koril33/dev-order-service/internal/db"
@@ -34,7 +36,7 @@ func main() {
 
 	svc := service.New(store.NewPostgres(pool), rdb)
 
-	// 1. 发件箱投递：扫描 pending → 发 MQ → 标记 sent
+	// 1. 发件箱投递：扫描 pending → 发 MQ → 标记 sent（发布确认成功后）
 	go func() {
 		for {
 			outbox.RelayPending(ctx, pool, m)
@@ -49,38 +51,48 @@ func main() {
 	}
 	go func() {
 		for msg := range shipped {
-			var om outbox.Message
-			if err := json.Unmarshal(msg.Body, &om); err != nil {
-				_ = msg.Ack(false)
-				continue
-			}
-			time.Sleep(2 * time.Second)
-			if err := svc.ShipOrder(ctx, om.OrderNo); err != nil {
-				log.Printf("ship order %s: %v", om.OrderNo, err)
-			}
-			_ = msg.Ack(false)
+			processMsg(ctx, m, msg, func(ctx context.Context, om outbox.Message) error {
+				time.Sleep(2 * time.Second)
+				return svc.ShipOrder(ctx, om.OrderNo)
+			})
 		}
 	}()
 
-	// 3. 消费超时队列：CREATED → CANCELLED + 回补库存（延迟消息到期）
+	// 3. 消费超时队列：CREATED → CANCELLED + 回补库存
 	timeout, err := m.Consume(mq.QueueTimeout)
 	if err != nil {
 		log.Fatalf("consume timeout: %v", err)
 	}
 	go func() {
 		for msg := range timeout {
-			var om outbox.Message
-			if err := json.Unmarshal(msg.Body, &om); err != nil {
-				_ = msg.Ack(false)
-				continue
-			}
-			if err := svc.CancelOrder(ctx, om.OrderNo); err != nil {
-				log.Printf("cancel order %s: %v", om.OrderNo, err)
-			}
-			_ = msg.Ack(false)
+			processMsg(ctx, m, msg, func(ctx context.Context, om outbox.Message) error {
+				return svc.CancelOrder(ctx, om.OrderNo)
+			})
 		}
 	}()
 
 	log.Println("order-worker started")
 	select {}
+}
+
+// processMsg 处理消息：业务成功才 Ack；失败 Nack 重试；重试超限进死信
+func processMsg(ctx context.Context, m *mq.MQ, msg amqp.Delivery, fn func(ctx context.Context, om outbox.Message) error) {
+	var om outbox.Message
+	if err := json.Unmarshal(msg.Body, &om); err != nil {
+		log.Printf("消息格式错误: %v", err)
+		_ = msg.Ack(false)
+		return
+	}
+	if err := fn(ctx, om); err != nil {
+		log.Printf("处理订单 %s 失败: %v", om.OrderNo, err)
+		if mq.RetryCount(msg) >= mq.MaxRetry {
+			log.Printf("订单 %s 重试超限，发送到死信队列", om.OrderNo)
+			_ = m.Publish(ctx, mq.QueueDLQ, msg.Body, time.Time{})
+			_ = msg.Ack(false)
+		} else {
+			_ = msg.Nack(false, true) // requeue 重试
+		}
+		return
+	}
+	_ = msg.Ack(false)
 }

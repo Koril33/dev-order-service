@@ -217,8 +217,7 @@ func (s *PostgresStore) OrderStatusRemain(ctx context.Context, userID int64, ord
 	err := s.pool.QueryRow(ctx,
 		`SELECT o.status,
 		        CASE WHEN o.status='CREATED' THEN
-		            GREATEST((SELECT value::int FROM settings WHERE key='payment_timeout_seconds'), 0) -
-		            EXTRACT(EPOCH FROM (now() - o.created_at))::int
+		            GREATEST(EXTRACT(EPOCH FROM (o.expires_at - now()))::int, 0)
 		        ELSE 0 END
 		 FROM orders o WHERE o.order_no=$1 AND o.user_id=$2`,
 		orderNo, userID).Scan(&status, &remain)
