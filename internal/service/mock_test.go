@@ -80,8 +80,8 @@ func (m *mockStore) GetUserBalance(ctx context.Context, userID int64) (int, int,
 	return 0, 0, nil
 }
 func (m *mockStore) Recharge(ctx context.Context, userID int64, amount int) error { return nil }
-func (m *mockStore) AdminListProducts(ctx context.Context, limit int) ([]db.Product, error) {
-	return nil, nil
+func (m *mockStore) AdminListProducts(ctx context.Context, page, size int) ([]db.Product, int, error) {
+	return nil, 0, nil
 }
 func (m *mockStore) AdminCreateProduct(ctx context.Context, name, category string, price, stock int, isSeckill bool) (int64, error) {
 	return 1, nil

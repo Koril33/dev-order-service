@@ -12,13 +12,21 @@ func (h *Handler) adminHome(c *gin.Context) {
 }
 
 func (h *Handler) adminProducts(c *gin.Context) {
-	products, err := h.svc.AdminListProducts(c.Request.Context(), 100)
+	page := atoi(c.Query("page"), 1)
+	if page < 1 {
+		page = 1
+	}
+	size := 20
+	products, total, err := h.svc.AdminListProducts(c.Request.Context(), page, size)
 	if err != nil {
 		c.String(http.StatusInternalServerError, "query failed")
 		return
 	}
 	_, username := currentUser(c)
-	c.HTML(http.StatusOK, "admin_products.html", gin.H{"username": username, "products": products})
+	c.HTML(http.StatusOK, "admin_products.html", gin.H{
+		"username": username, "products": products,
+		"total": total, "page": page, "pages": (total + size - 1) / size,
+	})
 }
 
 func (h *Handler) adminCreateProduct(c *gin.Context) {

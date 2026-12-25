@@ -155,11 +155,17 @@ func (s *PostgresStore) Recharge(ctx context.Context, userID int64, amount int) 
 	return err
 }
 
-// AdminListProducts 后台商品列表
-func (s *PostgresStore) AdminListProducts(ctx context.Context, limit int) ([]db.Product, error) {
-	rows, err := s.pool.Query(ctx, "SELECT id, name, category, price, stock, is_seckill FROM products ORDER BY id DESC LIMIT $1", limit)
+// AdminListProducts 后台商品列表（分页），返回列表和总数
+func (s *PostgresStore) AdminListProducts(ctx context.Context, page, size int) ([]db.Product, int, error) {
+	var total int
+	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM products").Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.pool.Query(ctx,
+		"SELECT id, name, category, price, stock, is_seckill FROM products ORDER BY id DESC LIMIT $1 OFFSET $2",
+		size, (page-1)*size)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 	var out []db.Product
@@ -169,7 +175,7 @@ func (s *PostgresStore) AdminListProducts(ctx context.Context, limit int) ([]db.
 			out = append(out, p)
 		}
 	}
-	return out, nil
+	return out, total, nil
 }
 
 // AdminCreateProduct 上架商品，返回新商品 ID

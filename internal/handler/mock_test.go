@@ -51,8 +51,8 @@ func (m *mockOrderService) GetUser(ctx context.Context, userID int64) (int, int,
 func (m *mockOrderService) Recharge(ctx context.Context, userID int64, amount int) error {
 	return nil
 }
-func (m *mockOrderService) AdminListProducts(ctx context.Context, limit int) ([]db.Product, error) {
-	return nil, nil
+func (m *mockOrderService) AdminListProducts(ctx context.Context, page, size int) ([]db.Product, int, error) {
+	return nil, 0, nil
 }
 func (m *mockOrderService) AdminCreateProduct(ctx context.Context, name, category string, price, stock int, isSeckill bool) (int64, error) {
 	if m.adminCreateFn != nil {

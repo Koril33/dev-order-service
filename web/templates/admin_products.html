@@ -36,6 +36,11 @@
       </tbody>
     </table>
   </div>
+  <div class="join mt-4">
+    {{if gt .page 1}}<a class="join-item btn" href="?page={{sub .page 1}}">«</a>{{end}}
+    <button class="join-item btn btn-disabled">第 {{.page}}/{{.pages}} 页 · 共 {{.total}} 件</button>
+    {{if lt .page .pages}}<a class="join-item btn" href="?page={{add .page 1}}">»</a>{{end}}
+  </div>
 </main>
 </body>
 </html>

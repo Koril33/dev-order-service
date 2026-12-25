@@ -46,7 +46,7 @@ type Store interface {
 	GetOrder(ctx context.Context, userID int64, orderNo string) (OrderDetail, error)
 	GetUserBalance(ctx context.Context, userID int64) (int, int, error)
 	Recharge(ctx context.Context, userID int64, amount int) error
-	AdminListProducts(ctx context.Context, limit int) ([]db.Product, error)
+	AdminListProducts(ctx context.Context, page, size int) ([]db.Product, int, error)
 	AdminCreateProduct(ctx context.Context, name, category string, price, stock int, isSeckill bool) (int64, error)
 
 	// 认证
