@@ -1,25 +1,26 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>系统设置</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-2xl">
-  <div class="card bg-base-100 shadow-sm">
-    <div class="card-body">
-      <h1 class="card-title">系统设置</h1>
-      <p>当前支付超时时间：<span class="badge badge-primary badge-lg">{{.timeout}} 秒</span></p>
-      <p class="text-sm opacity-60">下单后超过此时长未支付，订单将自动取消并回补库存。修改后对新订单即时生效，无需重启。</p>
-      <form method="post" action="/admin/settings/timeout" class="flex gap-2 mt-4">
-        <input type="number" name="seconds" value="{{.timeout}}" min="1" class="input input-bordered w-32">
-        <button type="submit" class="btn btn-primary">保存</button>
-      </form>
-    </div>
-  </div>
-</main>
-</body>
-</html>
+{{template "head" "系统设置"}}{{template "adminNav"}}
+<div class="heading"><h1>系统设置</h1></div>
+<div class="split"><div class="stack">
+  <form class="panel stack" id="brand-settings" method="post" action="/admin/settings/brand"><h2>商城外观</h2>
+    <label>商城名称<input id="shop-name" name="name" maxlength="24" value="{{.brand.Name}}"></label>
+    <label>上传 Logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <input type="hidden" name="logo" id="logo-url" value="{{.brand.Logo}}">
+    <div class="spread"><small>PNG、JPG、WebP，最大 2 MB（当前仅预览，不上传）</small><button type="button" class="link" id="remove-logo">移除图片</button></div>
+    <label>显示方式<select id="mode" name="mode">
+      <option value="图文" {{if eq .brand.Mode "图文"}}selected{{end}}>图文</option>
+      <option value="纯文字" {{if eq .brand.Mode "纯文字"}}selected{{end}}>纯文字</option>
+      <option value="仅标识" {{if eq .brand.Mode "仅标识"}}selected{{end}}>仅标识</option>
+    </select></label>
+    <div class="row"><button class="primary">保存品牌</button><button type="button" id="reset-brand">恢复默认</button></div>
+  </form>
+  <form action="/admin/settings/timeout" method="post" class="panel stack">
+    <h2>支付设置</h2><label>付款时限（秒）<input type="number" name="seconds" min="1" required value="{{.timeout}}"></label>
+    <small>修改只影响新订单。保存后请核对重新读取的值。</small><button>保存支付设置</button>
+  </form>
+</div>
+<section class="panel stack sticky"><h2>品牌预览</h2>
+  <small>桌面导航</small><div class="panel spread"><div class="brand"></div>{{template "icon" "bag"}}</div>
+  <small>手机导航</small><div class="panel spread soft preview-mobile"><div class="brand"></div>{{template "icon" "user"}}</div>
+  <small>页面标题</small><h3 id="brand-title"></h3><a class="link" href="/products">查看商城 →</a>
+</section></div>
+{{template "adminEnd"}}

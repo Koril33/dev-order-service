@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -17,6 +18,7 @@ type Cache interface {
 	IncrStock(ctx context.Context, productID int64, quantity int) error
 	MarkSeckillBought(ctx context.Context, userID, productID int64) (bool, error)
 	ClearSeckillBought(ctx context.Context, userID, productID int64) error
+	MarkIdempotent(ctx context.Context, key string) (bool, error)
 }
 
 // RedisCache 是 Cache 的真实实现
@@ -80,4 +82,9 @@ func (c *RedisCache) MarkSeckillBought(ctx context.Context, userID, productID in
 
 func (c *RedisCache) ClearSeckillBought(ctx context.Context, userID, productID int64) error {
 	return c.rdb.Del(ctx, seckillKey(userID, productID)).Err()
+}
+
+// MarkIdempotent 幂等标记：返回 true 表示首次提交，false 表示重复提交。
+func (c *RedisCache) MarkIdempotent(ctx context.Context, key string) (bool, error) {
+	return c.rdb.SetNX(ctx, "idempotent:"+key, "1", 10*time.Minute).Result()
 }

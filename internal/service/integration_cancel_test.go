@@ -13,9 +13,9 @@ import (
 func (s *IntegrationSuite) TestCancelOrderRestock() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 
-	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo))
+	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo, db.CancelSourceUser))
 	s.Equal(db.StatusCancelled, s.orderStatus(orderNo))
 	s.Equal(50, s.productStock(pid), "取消后库存应回补到 50")
 }
@@ -24,10 +24,10 @@ func (s *IntegrationSuite) TestCancelOrderRestock() {
 func (s *IntegrationSuite) TestRepeatCancel() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
-	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo))
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
+	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo, db.CancelSourceUser))
 
-	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo)) // 第二次取消静默跳过
+	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo, db.CancelSourceUser)) // 第二次取消静默跳过
 	s.Equal(50, s.productStock(pid), "重复取消库存不重复回补")
 }
 
@@ -36,13 +36,13 @@ func (s *IntegrationSuite) TestPayCancelRace() {
 	for round := 0; round < 50; round++ {
 		pid := s.newTestProduct(50, false)
 		uid := s.newTestUser(1000)
-		orderNo, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+		orderNo, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 		s.Require().NoError(err)
 
 		var wg sync.WaitGroup
 		wg.Add(2)
 		go func() { defer wg.Done(); _ = s.svc.PayOrder(context.Background(), uid, orderNo) }()
-		go func() { defer wg.Done(); _ = s.svc.CancelOrder(context.Background(), orderNo) }()
+		go func() { defer wg.Done(); _ = s.svc.CancelOrder(context.Background(), orderNo, db.CancelSourceUser) }()
 		wg.Wait()
 
 		status := s.orderStatus(orderNo)

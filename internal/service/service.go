@@ -10,10 +10,22 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Koril33/dev-order-service/internal/cache"
+	"github.com/Koril33/dev-order-service/internal/db"
 	"github.com/Koril33/dev-order-service/internal/store"
 )
 
-var ErrSeckillQuantityInvalid = errors.New("秒杀商品每人限购1件，数量必须为1")
+var (
+	ErrSeckillQuantityInvalid = errors.New("秒杀商品每人限购1件，数量必须为1")
+	ErrEmptyOrder             = errors.New("订单为空")
+	ErrInvalidQuantity        = errors.New("数量非法")
+	ErrDuplicateSubmit        = errors.New("请勿重复提交订单")
+)
+
+// OrderLine 下单条目（service 层公开类型）
+type OrderLine struct {
+	ProductID int64
+	Quantity  int
+}
 
 // Service 业务逻辑层，依赖接口（可测试）
 type Service struct {
@@ -43,64 +55,118 @@ func (s *Service) SetSettingTimeout(ctx context.Context, seconds int) error {
 	return s.Store.SetSetting(ctx, "payment_timeout_seconds", strconv.Itoa(seconds))
 }
 
-// ---- 下单 ----
+// ---- 下单（支持多明细）----
 
-func (s *Service) CreateOrder(ctx context.Context, userID, productID int64, quantity int) (string, error) {
-	p, err := s.Store.GetProduct(ctx, productID)
-	if err != nil {
-		return "", err
+func (s *Service) CreateOrder(ctx context.Context, userID int64, lines []OrderLine, idempotencyKey string) (string, error) {
+	if len(lines) == 0 {
+		return "", ErrEmptyOrder
 	}
-
-	// 秒杀商品强制数量 1
-	if p.IsSeckill && quantity != 1 {
-		return "", ErrSeckillQuantityInvalid
-	}
-
-	// 秒杀限购（Redis SETNX，永久标记，取消时清除）
-	if p.IsSeckill {
-		ok, err := s.Cache.MarkSeckillBought(ctx, userID, productID)
+	// 幂等：同一提交标识只允许建一次单（防止网络重试重复下单）
+	if idempotencyKey != "" {
+		ok, err := s.Cache.MarkIdempotent(ctx, idempotencyKey)
 		if err != nil {
-			return "", fmt.Errorf("seckill mark: %w", err)
+			return "", fmt.Errorf("idempotent mark: %w", err)
 		}
 		if !ok {
-			return "", store.ErrSeckillLimited
+			return "", ErrDuplicateSubmit
+		}
+	}
+	now := time.Now()
+
+	var storeItems []store.CreateOrderItem
+	var seckillMarked []int64
+	type decr struct {
+		pid int64
+		qty int
+	}
+	var decrDone []decr
+
+	// 回滚：回补 Redis 库存 + 清除限购标记
+	rollback := func() {
+		for _, d := range decrDone {
+			_ = s.Cache.IncrStock(ctx, d.pid, d.qty)
+		}
+		for _, pid := range seckillMarked {
+			_ = s.Cache.ClearSeckillBought(ctx, userID, pid)
 		}
 	}
 
-	// 确保 Redis 库存键存在（懒加载重建）
-	if stock, _ := s.Cache.GetStock(ctx, productID); stock < 0 {
-		_ = s.Cache.SetStock(ctx, productID, p.Stock)
-	}
+	for _, line := range lines {
+		p, err := s.Store.GetProduct(ctx, line.ProductID)
+		if err != nil {
+			rollback()
+			return "", err
+		}
+		if p.Status != db.ProductLive {
+			rollback()
+			return "", store.ErrProductNotLive
+		}
+		if line.Quantity < 1 {
+			rollback()
+			return "", ErrInvalidQuantity
+		}
 
-	// Redis 预扣库存（防超卖第一道，按数量）
-	after, err := s.Cache.DecrStock(ctx, productID, quantity)
-	if err != nil {
-		_ = s.Cache.ClearSeckillBought(ctx, userID, productID)
-		return "", fmt.Errorf("decr stock: %w", err)
-	}
-	if after < 0 {
-		_ = s.Cache.IncrStock(ctx, productID, quantity)
-		_ = s.Cache.ClearSeckillBought(ctx, userID, productID)
-		return "", store.ErrStockInsufficient
+		active := p.SeckillActive(now)
+		price := p.CurrentPrice(now)
+		qty := line.Quantity
+
+		// 秒杀：活动进行中才限购 + 数量强制 1
+		if active {
+			if qty != 1 {
+				rollback()
+				return "", ErrSeckillQuantityInvalid
+			}
+			ok, err := s.Cache.MarkSeckillBought(ctx, userID, p.ID)
+			if err != nil {
+				rollback()
+				return "", fmt.Errorf("seckill mark: %w", err)
+			}
+			if !ok {
+				rollback()
+				return "", store.ErrSeckillLimited
+			}
+			seckillMarked = append(seckillMarked, p.ID)
+		}
+
+		// 懒加载 Redis 库存
+		if stock, _ := s.Cache.GetStock(ctx, p.ID); stock < 0 {
+			_ = s.Cache.SetStock(ctx, p.ID, p.Stock)
+		}
+
+		// Redis 预扣库存
+		after, err := s.Cache.DecrStock(ctx, p.ID, qty)
+		if err != nil {
+			rollback()
+			return "", fmt.Errorf("decr stock: %w", err)
+		}
+		if after < 0 {
+			_ = s.Cache.IncrStock(ctx, p.ID, qty)
+			rollback()
+			return "", store.ErrStockInsufficient
+		}
+		decrDone = append(decrDone, decr{pid: p.ID, qty: qty})
+
+		storeItems = append(storeItems, store.CreateOrderItem{
+			ProductID: p.ID,
+			Name:      p.Name,
+			Quantity:  qty,
+			Price:     price,
+			IsSeckill: active,
+		})
 	}
 
 	orderNo := uuid.NewString()
 	timeout := s.SettingTimeout(ctx, 60)
-	expiresAt := time.Now().Add(time.Duration(timeout) * time.Second)
+	expiresAt := now.Add(time.Duration(timeout) * time.Second)
 
-	err = s.Store.CreateOrderTx(ctx, store.CreateOrderParams{
-		OrderNo:    orderNo,
-		UserID:     userID,
-		ProductID:  productID,
-		Quantity:   quantity,
-		TotalPrice: p.Price * quantity,
-		IsSeckill:  p.IsSeckill,
-		ExpiresAt:  expiresAt,
+	err := s.Store.CreateOrderTx(ctx, store.CreateOrderParams{
+		OrderNo:   orderNo,
+		UserID:    userID,
+		Items:     storeItems,
+		ExpiresAt: expiresAt,
 	})
 	if err != nil {
-		// PG 失败 → 补偿：回补 Redis 库存 + 清除限购标记
-		_ = s.Cache.IncrStock(ctx, productID, quantity)
-		_ = s.Cache.ClearSeckillBought(ctx, userID, productID)
+		rollback()
 		return "", err
 	}
 	return orderNo, nil
@@ -114,18 +180,25 @@ func (s *Service) PayOrder(ctx context.Context, userID int64, orderNo string) er
 
 // ---- 取消 ----
 
-func (s *Service) CancelOrder(ctx context.Context, orderNo string) error {
-	productID, userID, quantity, err := s.Store.CancelOrderTx(ctx, orderNo)
+func (s *Service) CancelOrder(ctx context.Context, orderNo, reason string) error {
+	items, userID, err := s.Store.CancelOrderTx(ctx, orderNo, reason)
 	if err != nil {
 		return err
 	}
-	if productID == 0 {
+	if len(items) == 0 {
 		return nil // 已支付或已取消，幂等跳过
 	}
-	// 事务成功后回补 Redis（缓存对齐，按数量）
-	_ = s.Cache.IncrStock(ctx, productID, int(quantity))
-	_ = s.Cache.ClearSeckillBought(ctx, userID, productID)
+	for _, it := range items {
+		_ = s.Cache.IncrStock(ctx, it.ProductID, it.Quantity)
+		_ = s.Cache.ClearSeckillBought(ctx, userID, it.ProductID)
+	}
 	return nil
+}
+
+// ---- 确认收货 ----
+
+func (s *Service) ConfirmOrder(ctx context.Context, userID int64, orderNo string) error {
+	return s.Store.ConfirmOrderTx(ctx, userID, orderNo)
 }
 
 // ---- 发货 ----

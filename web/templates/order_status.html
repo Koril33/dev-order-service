@@ -1,28 +1,9 @@
-{{if eq .status "CREATED"}}
-<div class="flex flex-wrap items-center gap-4">
-  <span class="badge badge-warning badge-lg">待支付</span>
-  <div class="flex items-center gap-2">
-    <span class="countdown font-mono text-3xl">
-      <span style="--value:{{.remain}};" aria-live="polite" aria-label="{{.remain}}">{{.remain}}</span>
-    </span>
-    <span class="opacity-60">秒后超时取消</span>
-  </div>
-  <form method="post" action="/orders/{{.orderNo}}/pay" class="inline">
-    <button type="submit" class="btn btn-primary">立即支付</button>
-  </form>
-  <form method="post" action="/orders/{{.orderNo}}/cancel" class="inline"
-        onsubmit="return confirm('确认取消该订单？库存将回补')">
-    <button type="submit" class="btn btn-ghost">取消订单</button>
-  </form>
+<div class="panel spread soft" id="live" data-status="{{.status}}" data-remain="{{.remain}}">
+  {{if eq .status "CREATED"}}<div><h2>等待支付</h2><p>请在倒计时结束前付款</p></div>
+  <div><small>剩余支付时间</small><div class="big" id="time">{{.remain}} 秒</div></div>
+  {{else if eq .status "PAID"}}<div><h2>支付成功，正在准备发货</h2><p>发货后将自动更新</p></div>
+  {{else if eq .status "SHIPPED"}}<h2>商品已发货</h2>
+  {{else if eq .status "CANCELLED"}}<h2>订单已取消</h2>
+  {{else}}<a href="/orders/{{.orderNo}}">订单状态暂不可用，点击重试</a>{{end}}
+  {{if ne .status "CREATED"}}{{template "status" .status}}{{end}}
 </div>
-{{else if eq .status "PAID"}}
-<div class="flex items-center gap-3">
-  <span class="badge badge-info badge-lg">已支付</span>
-  <span class="loading loading-spinner loading-sm"></span>
-  <span class="opacity-60">等待发货...</span>
-</div>
-{{else if eq .status "SHIPPED"}}
-<span class="badge badge-success badge-lg">已发货</span>
-{{else if eq .status "CANCELLED"}}
-<span class="badge badge-error badge-lg">已取消（超时未支付，库存已回补）</span>
-{{end}}

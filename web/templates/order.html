@@ -1,61 +1,28 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>订单详情</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-2xl">
-  <div class="card bg-base-100 shadow-sm">
-    <div class="card-body">
-      <h1 class="card-title">订单详情</h1>
-      <div class="grid grid-cols-[6rem_1fr] gap-2 max-w-md">
-        <span class="opacity-60">订单号</span><span class="font-mono text-xs break-all">{{.o.OrderNo}}</span>
-        <span class="opacity-60">商品</span><span>{{.o.ProductName}}</span>
-        <span class="opacity-60">数量</span><span>{{.o.Quantity}}</span>
-        <span class="opacity-60">金额</span><span class="text-error font-bold">¥{{.o.TotalPrice}}</span>
-      </div>
-
-      <div class="divider my-2"></div>
-
-      <ul class="timeline timeline-vertical">
-        <li>
-          <div class="timeline-middle text-success">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" /></svg>
-          </div>
-          <div class="timeline-end timeline-box">下单成功 <span class="text-xs opacity-60">{{.o.CreatedAt}}</span></div>
-          <hr class="bg-success" />
-        </li>
-        <li>
-          <hr class="{{if or (eq .o.Status "PAID") (eq .o.Status "SHIPPED")}}bg-success{{end}}" />
-          <div class="timeline-middle {{if or (eq .o.Status "PAID") (eq .o.Status "SHIPPED")}}text-success{{else}}text-base-300{{end}}">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" /></svg>
-          </div>
-          <div class="timeline-end {{if or (eq .o.Status "PAID") (eq .o.Status "SHIPPED")}}timeline-box{{end}}">支付{{if .o.PaidAt}} <span class="text-xs opacity-60">{{.o.PaidAt}}</span>{{end}}</div>
-          <hr class="{{if eq .o.Status "SHIPPED"}}bg-success{{end}}" />
-        </li>
-        <li>
-          <hr class="{{if eq .o.Status "SHIPPED"}}bg-success{{end}}" />
-          <div class="timeline-middle {{if eq .o.Status "SHIPPED"}}text-success{{else}}text-base-300{{end}}">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" /></svg>
-          </div>
-          <div class="timeline-end {{if eq .o.Status "SHIPPED"}}timeline-box{{end}}">发货{{if .o.ShippedAt}} <span class="text-xs opacity-60">{{.o.ShippedAt}}</span>{{end}}</div>
-        </li>
-      </ul>
-
-      <div class="divider my-2"></div>
-
-      <div id="order-status" hx-get="/orders/{{.orderNo}}/status" hx-trigger="every 2s" hx-swap="innerHTML">
-        {{template "order_status.html" .}}
-      </div>
-
-      <p class="mt-4"><a href="/orders" class="link">← 返回订单列表</a></p>
+{{template "head" "订单详情"}}{{template "navbar" .}}
+<main class="wrap stack">
+  <div class="spread heading"><div><h1>订单详情</h1><button class="plain cut" data-copy="{{.orderNo}}">{{.orderNo}} {{template "icon" "copy"}}</button></div><a href="/orders">← 我的订单</a></div>
+  {{template "order_status.html" .}}
+  <div id="refresh-note" role="status" hidden>暂时无法更新订单，正在重试。<a class="link" href="/orders/{{.orderNo}}">重新加载</a></div>
+  <div class="split">
+    <div class="stack">
+      <section class="panel stack"><h2>商品信息</h2>{{template "orderItem" .o}}</section>
+      <section class="panel stack"><h2>订单进度</h2>
+        <div class="spread">下单成功 <small>{{.o.CreatedAt}}</small></div>
+        {{if .o.PaidAt}}<div class="spread">支付成功 <small>{{.o.PaidAt}}</small></div>{{end}}
+        {{if .o.ShippedAt}}<div class="spread">已发货 <small>{{.o.ShippedAt}}</small></div>{{end}}
+        {{if .o.CancelledAt}}<div class="spread">订单取消 <small>{{.o.CancelledAt}}</small></div>{{end}}
+      </section>
     </div>
+    <section class="panel stack"><h2>支付信息</h2>
+      <div class="spread">支付方式 <a href="/me" class="link" data-recharge>账户余额 · 充值</a></div><hr>
+      <div class="spread">{{if eq .status "CREATED"}}应付金额{{else}}订单金额{{end}}<span class="big" data-money="{{.o.TotalPrice}}">¥{{.o.TotalPrice}}</span></div>
+      {{if eq .status "CREATED"}}
+        <form method="post" action="/orders/{{.orderNo}}/pay"><button id="pay" class="primary wide" {{if le .remain 0}}disabled{{end}}>余额支付 ¥{{.o.TotalPrice}}</button></form>
+        <form method="post" action="/orders/{{.orderNo}}/cancel" data-confirm="确认取消此订单？取消后将无法继续支付。"><button class="wide">取消订单</button></form>
+      {{else}}
+        {{if eq .status "SHIPPED"}}<form method="post" action="/orders/{{.orderNo}}/confirm"><button class="wide">确认收货</button></form>{{end}}
+        {{if .o.Items}}<a class="btn primary" href="/products?q={{index .o.Items 0 "ProductName"}}">查找同款</a>{{end}}<a class="btn" href="/products">继续购物</a>
+      {{end}}
+    </section>
   </div>
-</main>
-</body>
-</html>
+</main>{{template "footer" .}}

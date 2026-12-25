@@ -1,19 +1,67 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.}} · 商城</title>
+<link rel="stylesheet" href="/static/store.css">
+<script defer src="/static/store.js"></script>
+</head><body>{{end}}
+
+{{define "icon"}}<svg aria-hidden="true"><use href="/static/icons.svg#{{.}}"></use></svg>{{end}}
+{{define "brand"}}<a class="brand" href="/products"><span>{{brandName}}</span></a>{{end}}
 {{define "navbar"}}
-<div class="navbar bg-base-100 shadow-sm">
-  <div class="navbar-start">
-    <a href="/products" class="btn btn-ghost text-xl">🛒 订单系统</a>
+<header data-user="{{.username}}"><div class="wrap">
+  {{template "brand"}}
+  <nav><a href="/products">全部商品</a><a href="/products#sale">限时秒杀</a><a href="/orders">我的订单</a></nav>
+  <div class="tools">
+    <button class="icon" aria-label="搜索" data-open="search">{{template "icon" "search"}}</button>
+    <button class="btn cart" data-open="cart" aria-label="购物车">{{template "icon" "bag"}}<span class="desktop">购物车</span><b id="count">0</b></button>
+    <button class="avatar plain" data-open="account" aria-label="账户">{{template "icon" "user"}}</button>
   </div>
-  <div class="navbar-center hidden lg:flex">
-    <ul class="menu menu-horizontal px-1">
-      <li><a href="/products">商品</a></li>
-      <li><a href="/orders">我的订单</a></li>
-      <li><a href="/me">个人中心</a></li>
-      {{if eq .username "admin"}}<li><a href="/admin">后台管理</a></li>{{end}}
-    </ul>
-  </div>
-  <div class="navbar-end gap-2">
-    <span class="text-sm opacity-70">{{.username}}</span>
-    <a href="/logout" class="btn btn-sm btn-ghost">登出</a>
-  </div>
-</div>
+</div></header>
+<nav class="mobile bottomnav">
+  <a href="/products">{{template "icon" "home"}}首页</a>
+  <a href="/products#sale">{{template "icon" "flash"}}秒杀</a>
+  <a href="/orders">{{template "icon" "order"}}订单</a>
+  <button class="plain" data-open="cart">{{template "icon" "bag"}}购物车</button>
+  <a href="/me">{{template "icon" "user"}}我的</a>
+</nav>
+<dialog id="search"><form action="/products" class="stack">
+  <div class="spread"><h2>搜索商品</h2>{{template "close"}}</div>
+  <input name="q" value="{{.q}}" autofocus placeholder="输入商品名称"><button class="primary">搜索</button>
+</form></dialog>
+<dialog id="account"><div class="stack">
+  <div class="spread"><h2>{{.username}}</h2>{{template "close"}}</div>
+  <a class="btn" href="/me">个人中心</a>
+  {{if eq .username "admin"}}<a class="btn" href="/admin">管理后台 ↗</a>{{end}}
+  <a href="/logout">退出登录</a>
+</div></dialog>
+<dialog id="cart"><div class="stack">
+  <div class="spread"><h2>购物车</h2>{{template "close"}}</div>
+  <p>仅在本次浏览器会话保留。请逐款核对最新价格与库存后下单。</p>
+  <div id="cart-items" class="stack"></div>
+  <button id="cart-checkout" class="primary">合并结算</button>
+</div></dialog>
 {{end}}
+{{define "close"}}<button type="button" class="icon" aria-label="关闭" data-close>{{template "icon" "close"}}</button>{{end}}
+{{define "end"}}<div id="toast" role="status"></div></body></html>{{end}}
+{{define "footer"}}<footer><div class="wrap spread"><a href="/me">{{.username}} · 个人中心</a>
+{{if eq .username "admin"}}<a href="/admin">管理后台 ↗</a>{{end}}<a href="/logout">退出登录</a></div></footer>{{template "end"}}{{end}}
+{{define "adminNav"}}<div class="admin"><aside>
+  <a class="brand" href="/admin">商城后台</a>
+  <a href="/admin">{{template "icon" "chart"}}概览</a>
+  <a href="/admin/orders">{{template "icon" "order"}}订单</a>
+  <a href="/admin/products">{{template "icon" "box"}}商品</a>
+  <a href="/admin/products#stock">{{template "icon" "stock"}}库存</a>
+  <a href="/admin/products#events">{{template "icon" "flash"}}秒杀活动</a>
+  <a href="/admin/settings">{{template "icon" "settings"}}设置</a>
+  <a href="/products" class="bottom">{{template "icon" "back"}}返回商城</a>
+</aside><main>{{end}}
+{{define "adminEnd"}}</main></div>{{template "end"}}{{end}}
+{{define "picture"}}<img loading="lazy" data-photo="{{.Name}}" data-category="{{.Category}}" alt="" src="/static/images/13.jpg">{{end}}
+{{define "pager"}}{{if gt .total 0}}
+<div class="row pager">
+  {{if gt .page 1}}<a class="btn" data-page="{{sub .page 1}}" href="?page={{sub .page 1}}">上一页</a>{{end}}
+  <span>第 {{.page}} / {{.pages}} 页 · 共 {{.total}} 条</span>
+  {{if lt .page .pages}}<a class="btn" data-page="{{add .page 1}}" href="?page={{add .page 1}}">下一页</a>{{end}}
+</div>{{end}}{{end}}
+{{define "status"}}{{if eq . "CREATED"}}<span class="tag gold">待支付</span>{{else if eq . "PAID"}}<span class="tag blue">待发货</span>{{else if eq . "SHIPPED"}}<span class="tag green">已发货</span>{{else if eq . "CANCELLED"}}<span class="tag">已取消</span>{{else}}状态待确认{{end}}{{end}}

@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/Koril33/dev-order-service/internal/db"
 )
 
 func (h *Handler) productList(c *gin.Context) {
@@ -26,6 +28,7 @@ func (h *Handler) productList(c *gin.Context) {
 		c.String(http.StatusInternalServerError, "query failed")
 		return
 	}
+	products = applyCurrentPrice(products)
 	_, username := currentUser(c)
 	c.HTML(http.StatusOK, "products.html", gin.H{
 		"username":   username,
@@ -48,6 +51,7 @@ func (h *Handler) productDetail(c *gin.Context) {
 		c.String(http.StatusNotFound, "商品不存在")
 		return
 	}
+	p = applyCurrentPrice([]db.Product{p})[0]
 	_, username := currentUser(c)
 	c.HTML(http.StatusOK, "product.html", gin.H{"username": username, "product": p})
 }

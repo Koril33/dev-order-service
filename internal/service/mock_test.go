@@ -11,22 +11,23 @@ import (
 // ---- mock store ----
 
 type mockStore struct {
-	getProductFn    func(ctx context.Context, id int64) (db.Product, error)
-	createOrderTxFn func(ctx context.Context, p store.CreateOrderParams) error
-	payOrderTxFn    func(ctx context.Context, userID int64, orderNo string) error
-	cancelOrderTxFn func(ctx context.Context, orderNo string) (int64, int64, int64, error)
-	shipOrderFn     func(ctx context.Context, orderNo string) error
-	getSettingFn    func(ctx context.Context, key string) (string, error)
-	setSettingFn    func(ctx context.Context, key, value string) error
-	createUserFn    func(ctx context.Context, username, passwordHash string, balance int) (int64, error)
-	findUserFn      func(ctx context.Context, username string) (int64, string, error)
+	getProductFn     func(ctx context.Context, id int64) (db.Product, error)
+	createOrderTxFn  func(ctx context.Context, p store.CreateOrderParams) error
+	payOrderTxFn     func(ctx context.Context, userID int64, orderNo string) error
+	cancelOrderTxFn  func(ctx context.Context, orderNo, reason string) ([]db.OrderItem, int64, error)
+	confirmOrderTxFn func(ctx context.Context, userID int64, orderNo string) error
+	shipOrderFn      func(ctx context.Context, orderNo string) error
+	getSettingFn     func(ctx context.Context, key string) (string, error)
+	setSettingFn     func(ctx context.Context, key, value string) error
+	createUserFn     func(ctx context.Context, username, passwordHash string, balance int) (int64, error)
+	findUserFn       func(ctx context.Context, username string) (int64, string, error)
 }
 
 func (m *mockStore) GetProduct(ctx context.Context, id int64) (db.Product, error) {
 	if m.getProductFn != nil {
 		return m.getProductFn(ctx, id)
 	}
-	return db.Product{ID: id, Name: "test", Category: "test", Price: 100, Stock: 10, IsSeckill: false}, nil
+	return db.Product{ID: id, Name: "test", Category: "test", Price: 100, Stock: 10, IsSeckill: false, Status: db.ProductLive}, nil
 }
 func (m *mockStore) CreateOrderTx(ctx context.Context, p store.CreateOrderParams) error {
 	if m.createOrderTxFn != nil {
@@ -40,11 +41,17 @@ func (m *mockStore) PayOrderTx(ctx context.Context, userID int64, orderNo string
 	}
 	return nil
 }
-func (m *mockStore) CancelOrderTx(ctx context.Context, orderNo string) (int64, int64, int64, error) {
+func (m *mockStore) CancelOrderTx(ctx context.Context, orderNo, reason string) ([]db.OrderItem, int64, error) {
 	if m.cancelOrderTxFn != nil {
-		return m.cancelOrderTxFn(ctx, orderNo)
+		return m.cancelOrderTxFn(ctx, orderNo, reason)
 	}
-	return 1, 1, 1, nil
+	return []db.OrderItem{{ProductID: 1, Quantity: 1}}, 1, nil
+}
+func (m *mockStore) ConfirmOrderTx(ctx context.Context, userID int64, orderNo string) error {
+	if m.confirmOrderTxFn != nil {
+		return m.confirmOrderTxFn(ctx, userID, orderNo)
+	}
+	return nil
 }
 func (m *mockStore) ShipOrder(ctx context.Context, orderNo string) error {
 	if m.shipOrderFn != nil {
@@ -79,11 +86,24 @@ func (m *mockStore) GetUserBalance(ctx context.Context, userID int64) (int, int,
 	return 0, 0, nil
 }
 func (m *mockStore) Recharge(ctx context.Context, userID int64, amount int) error { return nil }
-func (m *mockStore) AdminListProducts(ctx context.Context, page, size int) ([]db.Product, int, error) {
+func (m *mockStore) AdminListProducts(ctx context.Context, page, size int, q, category, status string) ([]db.Product, int, error) {
 	return nil, 0, nil
 }
-func (m *mockStore) AdminCreateProduct(ctx context.Context, name, category string, price, stock int, isSeckill bool) (int64, error) {
+func (m *mockStore) AdminCreateProduct(ctx context.Context, p store.AdminProductParams) (int64, error) {
 	return 1, nil
+}
+func (m *mockStore) AdminUpdateProduct(ctx context.Context, p store.AdminProductParams) error { return nil }
+func (m *mockStore) AdminAdjustStock(ctx context.Context, productID int64, newStock int) error {
+	return nil
+}
+func (m *mockStore) AdminListOrders(ctx context.Context, q, status, from string, page, size int) ([]store.AdminOrderRow, int, error) {
+	return nil, 0, nil
+}
+func (m *mockStore) AdminExportOrders(ctx context.Context, q, status, from string) ([]store.AdminOrderRow, error) {
+	return nil, nil
+}
+func (m *mockStore) AdminOverview(ctx context.Context) (store.AdminStats, error) {
+	return store.AdminStats{StatusCounts: map[string]int{}}, nil
 }
 func (m *mockStore) FindUserByUsername(ctx context.Context, username string) (int64, string, error) {
 	if m.findUserFn != nil {
@@ -104,12 +124,13 @@ func (m *mockStore) OrderStatusRemain(ctx context.Context, userID int64, orderNo
 // ---- mock cache（内存实现）----
 
 type mockCache struct {
-	stocks  map[int64]int64
-	seckill map[string]bool
+	stocks     map[int64]int64
+	seckill    map[string]bool
+	idempotent map[string]bool
 }
 
 func newMockCache() *mockCache {
-	return &mockCache{stocks: map[int64]int64{}, seckill: map[string]bool{}}
+	return &mockCache{stocks: map[int64]int64{}, seckill: map[string]bool{}, idempotent: map[string]bool{}}
 }
 func (m *mockCache) Ping(ctx context.Context) error { return nil }
 func (m *mockCache) SetStock(ctx context.Context, id int64, stock int) error {
@@ -142,3 +163,12 @@ func (m *mockCache) ClearSeckillBought(ctx context.Context, uid, pid int64) erro
 	delete(m.seckill, fmt.Sprintf("%d:%d", uid, pid))
 	return nil
 }
+func (m *mockCache) MarkIdempotent(ctx context.Context, key string) (bool, error) {
+	if m.idempotent[key] {
+		return false, nil
+	}
+	m.idempotent[key] = true
+	return true, nil
+}
+
+var _ store.Store = (*mockStore)(nil)

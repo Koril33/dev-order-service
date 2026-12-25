@@ -24,7 +24,7 @@ func (s *IntegrationSuite) newTestProductWithPrice(stock, price int) int64 {
 func (s *IntegrationSuite) TestListOrdersCreatedAtNotEmpty() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(err)
 
 	orders, total, err := s.svc.ListOrders(context.Background(), uid, "", "", 1, 10)
@@ -39,8 +39,8 @@ func (s *IntegrationSuite) TestListOrdersCreatedAtNotEmpty() {
 func (s *IntegrationSuite) TestListOrdersFilterByStatus() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo1, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
-	orderNo2, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo1, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
+	orderNo2, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(s.svc.PayOrder(context.Background(), uid, orderNo2))
 
 	// 筛选 CREATED
@@ -86,13 +86,14 @@ func (s *IntegrationSuite) TestListProductsPagination() {
 func (s *IntegrationSuite) TestGetOrderDetail() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 2)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 2)}, "")
 	s.Require().NoError(s.svc.PayOrder(context.Background(), uid, orderNo))
 
 	detail, err := s.svc.GetOrder(context.Background(), uid, orderNo)
 	s.Require().NoError(err)
 	s.Equal(orderNo, detail.OrderNo)
-	s.Equal(2, detail.Quantity)
+	s.Require().Len(detail.Items, 1)
+	s.Equal(2, detail.Items[0].Quantity)
 	s.Equal(200, detail.TotalPrice)
 	s.Equal(db.StatusPaid, detail.Status)
 	s.NotEmpty(detail.CreatedAt)

@@ -66,7 +66,7 @@ func main() {
 	go func() {
 		for msg := range timeout {
 			processMsg(ctx, m, msg, func(ctx context.Context, om outbox.Message) error {
-				return svc.CancelOrder(ctx, om.OrderNo)
+				return svc.CancelOrder(ctx, om.OrderNo, db.CancelSourceTimeout)
 			})
 		}
 	}()

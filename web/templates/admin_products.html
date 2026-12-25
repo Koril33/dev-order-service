@@ -1,46 +1,62 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>商品管理</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-5xl">
-  <h1 class="text-2xl font-bold mb-4">商品管理</h1>
-  <div class="card bg-base-100 shadow-sm mb-6">
-    <div class="card-body">
-      <h2 class="card-title">上架新商品</h2>
-      <form method="post" action="/admin/products" class="flex flex-wrap gap-2">
-        <input type="text" name="name" placeholder="商品名" class="input input-bordered" required>
-        <input type="text" name="category" placeholder="品类" class="input input-bordered" required>
-        <input type="number" name="price" placeholder="价格(元)" class="input input-bordered w-28" required>
-        <input type="number" name="stock" placeholder="库存" class="input input-bordered w-24" required>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" name="is_seckill" class="checkbox checkbox-error">
-          <span>秒杀</span>
-        </label>
-        <button type="submit" class="btn btn-primary">上架</button>
-      </form>
-    </div>
+{{template "head" "商品管理"}}{{template "adminNav"}}
+<section class="stack" id="goods" data-count="{{.total}}">
+  <div class="spread heading"><h1>商品管理</h1><a href="#new" class="btn primary">{{template "icon" "plus"}}添加商品</a></div>
+  <div class="row">
+    <input type="search" id="filter" placeholder="在当前页搜索商品">
+    <select id="category" aria-label="分类"><option value="">当前页全部分类</option></select>
+    <label class="row"><input id="low" type="checkbox">仅看低库存</label>
   </div>
-  <div class="card bg-base-100 shadow-sm overflow-x-auto">
-    <table class="table">
-      <thead><tr><th>ID</th><th>名称</th><th>品类</th><th>价格</th><th>库存</th><th>秒杀</th></tr></thead>
-      <tbody>
-        {{range .products}}
-        <tr><td>{{.ID}}</td><td>{{.Name}}</td><td>{{.Category}}</td><td class="text-error font-semibold">¥{{.Price}}</td><td>{{.Stock}}</td><td>{{if .IsSeckill}}<span class="badge badge-error">秒杀</span>{{end}}</td></tr>
-        {{end}}
-      </tbody>
-    </table>
+  <div class="panel table"><table>
+    <thead><tr><th>商品</th><th class="desktop">分类</th><th class="desktop">价格</th><th>库存</th><th class="desktop">活动</th><th>操作</th></tr></thead>
+    <tbody>{{range .products}}
+    <tr data-item="{{.ID}}" data-price="{{.Price}}" data-category="{{.Category}}" data-stock="{{.Stock}}" data-sale-item="{{.IsSeckill}}" data-name="{{.Name}}" data-description="{{.Description}}" data-seckill-price="{{.SeckillPrice}}" data-seckill-start="{{datetimeLocal .SeckillStartAt}}" data-seckill-end="{{datetimeLocal .SeckillEndAt}}" data-status="{{.Status}}">
+      <td><a href="/products/{{.ID}}" class="item">{{template "picture" .}}{{.Name}}</a></td>
+      <td class="desktop">{{.Category}}</td><td class="desktop" data-money="{{.Price}}">¥{{.Price}}</td>
+      <td>{{if lt .Stock 10}}<span class="tag warm">{{.Stock}}</span>{{else}}{{.Stock}}{{end}}</td>
+      <td class="desktop">{{if .IsSeckill}}<span class="tag warm">秒杀</span>{{else}}—{{end}}</td>
+      <td><a href="#edit-{{.ID}}" class="link">编辑</a><button class="link" data-adjust hidden>调整</button></td>
+    </tr>{{end}}</tbody>
+  </table><p class="empty" id="no-rows" hidden>当前页没有匹配商品</p></div>
+  <small>搜索、库存和秒杀仅筛选当前页，分页总数为全部商品。</small>
+  {{template "pager" .}}
+</section>
+<dialog id="stock"><form class="stack" method="post" action="/admin/products/0/stock"><div class="spread"><h2>调整库存</h2>{{template "close"}}</div>
+  <p></p><label>调整后数量<input type="number" min="0" name="stock" required></label>
+  <button class="primary">确认调整</button></form></dialog>
+<form id="editor" action="/admin/products" method="post" hidden>
+  <div class="spread heading"><h1>添加商品</h1>
+    <div class="row"><a class="btn" href="/admin/products">取消</a><button type="button" id="draft">存为草稿</button><button id="publish" class="primary">保存并上架</button></div>
   </div>
-  <div class="join mt-4">
-    {{if gt .page 1}}<a class="join-item btn" href="?page={{sub .page 1}}">«</a>{{end}}
-    <button class="join-item btn btn-disabled">第 {{.page}}/{{.pages}} 页 · 共 {{.total}} 件</button>
-    {{if lt .page .pages}}<a class="join-item btn" href="?page={{add .page 1}}">»</a>{{end}}
-  </div>
-</main>
-</body>
-</html>
+  <div class="split"><div class="stack">
+    <section class="panel stack"><h2>基本信息</h2>
+      <label>商品名称<input name="name" required pattern=".*\S.*"></label>
+      <label>商品描述<textarea rows="3" id="description" name="description"></textarea></label>
+    </section>
+    <section class="panel stack"><h2>商品图片</h2>
+      <div class="four" id="gallery"></div>
+      <label>添加图片<input type="file" multiple accept="image/jpeg,image/png,image/webp" id="uploads"></label>
+      <small>只在此页预览，当前接口不保存图片。</small>
+    </section>
+    <section class="panel stack"><h2>价格与库存</h2><div class="two">
+      <label>实际售价（元）<input name="price" type="number" required min="1"></label>
+      <label>库存<input name="stock" type="number" required min="0"></label>
+    </div></section>
+  </div><div class="stack">
+    <section class="panel stack"><h2>商品状态</h2>
+      <label class="row"><input type="radio" name="visibility" value="live" checked>上架销售</label>
+      <label class="row"><input type="radio" name="visibility" value="offline">下架</label>
+      <label class="row"><input type="radio" name="visibility" value="draft">草稿</label>
+    </section>
+    <section class="panel stack"><h2>分类</h2><label>所属分类<input name="category" required pattern=".*\S.*" list="categories"></label><datalist id="categories"></datalist></section>
+    <section class="panel stack"><h2>秒杀设置</h2>
+      <label class="row"><input type="checkbox" name="is_seckill">参与限时秒杀</label>
+      <div id="campaign" hidden>
+        <p>设置活动价与时间窗口，到点生效；留空则按实际售价持续进行。</p>
+        <label>秒杀价（元）<input type="number" min="1" name="seckill_price"></label>
+        <label>开始时间<input type="datetime-local" name="seckill_start_at"></label><label>结束时间<input type="datetime-local" name="seckill_end_at"></label>
+      </div>
+    </section>
+    <small>保存名称、分类、描述、实际售价、库存、状态与秒杀活动。</small>
+  </div></div>
+</form>
+{{template "adminEnd"}}

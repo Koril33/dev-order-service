@@ -15,7 +15,7 @@ func (s *IntegrationSuite) TestCreateOrderSuccess() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
 
-	orderNo, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(err)
 	s.Equal(db.StatusCreated, s.orderStatus(orderNo))
 	s.Equal(49, s.productStock(pid))
@@ -31,7 +31,7 @@ func (s *IntegrationSuite) TestCreateOrderStockInsufficient() {
 	pid := s.newTestProduct(0, false)
 	uid := s.newTestUser(1000)
 
-	_, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	_, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.ErrorIs(err, store.ErrStockInsufficient)
 	s.Equal(0, s.productStock(pid))
 }
@@ -48,7 +48,7 @@ func (s *IntegrationSuite) TestConcurrentNoOversell() {
 		go func() {
 			defer wg.Done()
 			uid := s.newTestUser(1000)
-			if _, err := s.svc.CreateOrder(context.Background(), uid, pid, 1); err == nil {
+			if _, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, ""); err == nil {
 				mu.Lock()
 				success++
 				mu.Unlock()
@@ -73,7 +73,7 @@ func (s *IntegrationSuite) TestConcurrentSeckillLimit() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := s.svc.CreateOrder(context.Background(), uid, pid, 1); err == nil {
+			if _, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, ""); err == nil {
 				mu.Lock()
 				success++
 				mu.Unlock()
@@ -90,11 +90,11 @@ func (s *IntegrationSuite) TestSeckillRebuyAfterCancel() {
 	pid := s.newTestProduct(10, true)
 	uid := s.newTestUser(1000)
 
-	orderNo, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(err)
-	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo))
+	s.Require().NoError(s.svc.CancelOrder(context.Background(), orderNo, db.CancelSourceUser))
 
-	_, err = s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	_, err = s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.NoError(err, "取消后应可再次购买")
 }
 
@@ -102,7 +102,7 @@ func (s *IntegrationSuite) TestSeckillRebuyAfterCancel() {
 func (s *IntegrationSuite) TestCreateOrderQuantity() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	_, err := s.svc.CreateOrder(context.Background(), uid, pid, 3)
+	_, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 3)}, "")
 	s.Require().NoError(err)
 	s.Equal(47, s.productStock(pid), "PG 应扣 3 件")
 	redisStock, _ := s.c.GetStock(context.Background(), pid)
@@ -118,9 +118,9 @@ func (s *IntegrationSuite) TestRedisInflatedPGGuards() {
 	uid1 := s.newTestUser(1000)
 	uid2 := s.newTestUser(1000)
 
-	_, err := s.svc.CreateOrder(context.Background(), uid1, pid, 1)
+	_, err := s.svc.CreateOrder(context.Background(), uid1, []OrderLine{line(pid, 1)}, "")
 	s.NoError(err)
-	_, err = s.svc.CreateOrder(context.Background(), uid2, pid, 1)
+	_, err = s.svc.CreateOrder(context.Background(), uid2, []OrderLine{line(pid, 1)}, "")
 	s.ErrorIs(err, store.ErrStockInsufficient, "PG 库存为 0 时第二单应失败")
 
 	s.Equal(0, s.productStock(pid), "PG 库存应归零，不超卖")

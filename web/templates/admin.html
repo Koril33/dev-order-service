@@ -1,29 +1,25 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>后台管理</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-3xl">
-  <h1 class="text-2xl font-bold mb-4">后台管理</h1>
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    <a href="/admin/products" class="card bg-base-100 shadow-sm hover:shadow-lg transition-shadow">
-      <div class="card-body">
-        <h2 class="card-title">📦 商品管理</h2>
-        <p class="opacity-60">上架商品、设置库存与秒杀标记</p>
-      </div>
-    </a>
-    <a href="/admin/settings" class="card bg-base-100 shadow-sm hover:shadow-lg transition-shadow">
-      <div class="card-body">
-        <h2 class="card-title">⚙️ 系统设置</h2>
-        <p class="opacity-60">动态调整支付超时时间</p>
-      </div>
-    </a>
+{{template "head" "运营概览"}}{{template "adminNav"}}
+<section id="overview" class="stack">
+  <div class="spread heading"><h1>运营概览</h1><a class="btn" href="/products">查看商城 ↗</a></div>
+  <div class="four">
+    <a class="panel stack" href="/admin/products"><p>商品总数</p><span id="product-count" class="big">—</span></a>
+    <a class="panel stack" href="/admin/orders"><p>今日订单</p><span class="big">{{.stats.TodayOrders}}</span></a>
+    <a class="panel stack" href="/admin/orders?status=CREATED"><p>待支付</p><span class="big">{{.stats.Pending}}</span></a>
+    <a class="panel stack" href="/admin/orders"><p>今日订单实付</p><span class="big">¥{{.stats.TodayPaid}}</span></a>
   </div>
-</main>
-</body>
-</html>
+  <div class="split">
+    <div class="panel stack"><h2>近七日订单</h2>{{if .stats.Last7Days}}
+      <div class="stack">{{range .stats.Last7Days}}<div class="spread"><span>{{.Day}}</span><b>{{.Count}}</b></div>{{end}}</div>
+    {{else}}<div class="empty">{{template "icon" "chart"}}<p>暂无订单</p></div>{{end}}</div>
+    <div class="panel stack"><h2>订单状态</h2>
+      <div class="spread">待支付 <span>{{index .stats.StatusCounts "CREATED"}}</span></div><hr>
+      <div class="spread">待发货 <span>{{index .stats.StatusCounts "PAID"}}</span></div><hr>
+      <div class="spread">已发货 <span>{{index .stats.StatusCounts "SHIPPED"}}</span></div><hr>
+      <div class="spread">已取消 <span>{{index .stats.StatusCounts "CANCELLED"}}</span></div>
+      <a class="link" href="/admin/orders">查看订单 →</a>
+    </div>
+  </div>
+  <div class="spread"><h2>最新上架</h2><a class="link" href="/admin/products">全部商品 →</a></div>
+  <div id="latest" class="stack">正在读取商品…</div>
+</section>
+{{template "adminEnd"}}

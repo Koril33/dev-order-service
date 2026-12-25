@@ -21,7 +21,7 @@ func (s *IntegrationSuite) TestTimeoutCancelViaMQ() {
 
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, err := s.svc.CreateOrder(ctx, uid, pid, 1)
+	orderNo, err := s.svc.CreateOrder(ctx, uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(err)
 
 	// 发件箱投递到延迟队列（1 秒延迟）
@@ -37,7 +37,7 @@ func (s *IntegrationSuite) TestTimeoutCancelViaMQ() {
 	case msg := <-msgs:
 		var om outbox.Message
 		s.Require().NoError(json.Unmarshal(msg.Body, &om))
-		s.Require().NoError(s.svc.CancelOrder(ctx, om.OrderNo))
+		s.Require().NoError(s.svc.CancelOrder(ctx, om.OrderNo, db.CancelSourceTimeout))
 		s.Require().NoError(msg.Ack(false))
 	case <-time.After(10 * time.Second):
 		s.Fail("未收到超时消息")
@@ -52,7 +52,7 @@ func (s *IntegrationSuite) TestCreateOrderFailureNoOutbox() {
 	pid := s.newTestProduct(0, false) // 库存 0
 	uid := s.newTestUser(1000)
 
-	_, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	_, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.ErrorIs(err, store.ErrStockInsufficient)
 
 	var cnt int

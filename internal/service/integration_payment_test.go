@@ -15,7 +15,7 @@ import (
 func (s *IntegrationSuite) TestPayOrderSuccess() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, err := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, err := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(err)
 
 	s.Require().NoError(s.svc.PayOrder(context.Background(), uid, orderNo))
@@ -32,7 +32,7 @@ func (s *IntegrationSuite) TestPayOrderSuccess() {
 func (s *IntegrationSuite) TestRepeatPayOrder() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 	s.Require().NoError(s.svc.PayOrder(context.Background(), uid, orderNo))
 
 	err := s.svc.PayOrder(context.Background(), uid, orderNo)
@@ -44,7 +44,7 @@ func (s *IntegrationSuite) TestRepeatPayOrder() {
 func (s *IntegrationSuite) TestConcurrentRepeatPay() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 
 	var wg sync.WaitGroup
 	for i := 0; i < 10; i++ {
@@ -63,8 +63,8 @@ func (s *IntegrationSuite) TestConcurrentRepeatPay() {
 func (s *IntegrationSuite) TestConcurrentPayBalanceLimit() {
 	pid := s.newTestProduct(10, false)
 	uid := s.newTestUser(100) // 余额只够 1 单（价格 100）
-	orderNo1, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
-	orderNo2, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo1, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
+	orderNo2, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -90,7 +90,7 @@ func (s *IntegrationSuite) TestConcurrentPayBalanceLimit() {
 func (s *IntegrationSuite) TestShipOrderNotPaid() {
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 
 	s.Require().NoError(s.svc.ShipOrder(context.Background(), orderNo))
 	s.Equal(db.StatusCreated, s.orderStatus(orderNo), "未支付订单发货后状态应仍为 CREATED")
@@ -101,7 +101,7 @@ func (s *IntegrationSuite) TestPayExpiredOrder() {
 	s.Require().NoError(s.svc.SetSettingTimeout(context.Background(), 1))
 	pid := s.newTestProduct(50, false)
 	uid := s.newTestUser(1000)
-	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, pid, 1)
+	orderNo, _ := s.svc.CreateOrder(context.Background(), uid, []OrderLine{line(pid, 1)}, "")
 
 	time.Sleep(2 * time.Second) // 等订单超时
 	err := s.svc.PayOrder(context.Background(), uid, orderNo)

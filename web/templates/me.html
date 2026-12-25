@@ -1,38 +1,15 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>个人中心</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-2xl">
-  <div class="card bg-base-100 shadow-sm">
-    <div class="card-body">
-      <h1 class="card-title">个人中心</h1>
-      <div class="stats stats-vertical sm:stats-horizontal shadow">
-        <div class="stat">
-          <div class="stat-title">用户名</div>
-          <div class="stat-value text-lg">{{.username}}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-title">余额</div>
-          <div class="stat-value text-error">¥{{.balance}}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-title">订单数</div>
-          <div class="stat-value">{{.orderCount}}</div>
-        </div>
-      </div>
-      <form method="post" action="/me/recharge" class="flex gap-2 mt-4">
-        <input type="number" name="amount" value="100" min="1" class="input input-bordered w-32">
-        <button type="submit" class="btn btn-primary">充值</button>
-      </form>
-    </div>
-  </div>
+{{template "head" "个人中心"}}{{template "navbar" .}}
+<main class="wrap stack">
+  <div class="spread heading"><h1>个人中心</h1>{{if eq .username "admin"}}<a class="btn" href="/admin">管理后台 ↗</a>{{end}}</div>
+  <div class="two"><section class="panel stack"><h2>{{.username}}</h2><p>共 {{.orderCount}} 笔订单</p><a class="btn" href="/logout">退出登录</a></section>
+  <section class="panel stack soft"><span>账户余额</span><div class="big" id="balance" data-money="{{.balance}}">¥{{.balance}}</div><button data-open="recharge" class="primary">余额充值</button></section></div>
+  <a class="btn primary" id="back-order" hidden>返回原订单</a>
+  <div class="spread"><h2>我的订单</h2><a href="/orders">查看全部 →</a></div>
+  <div class="four"><a href="/orders?status=CREATED" class="btn wide">待支付</a><a href="/orders?status=PAID" class="btn wide">待发货</a><a href="/orders?status=SHIPPED" class="btn wide">已发货</a><a href="/orders?status=CANCELLED" class="btn wide">已取消</a></div>
+  <h2>最近订单</h2><div class="stack" data-recent><a href="/orders">查看我的订单 →</a></div>
 </main>
-</body>
-</html>
+<dialog id="recharge"><form class="stack" method="post" action="/me/recharge">
+  <div class="spread"><h2>余额充值</h2>{{template "close"}}</div>
+  <div class="row"><button type="button" data-sum="100">¥100</button><button type="button" data-sum="500">¥500</button><button type="button" data-sum="1000">¥1,000</button></div>
+  <label>充值金额（元）<input type="number" name="amount" min="1" required value="100"></label><button class="primary">确认充值</button>
+</form></dialog>{{template "footer" .}}

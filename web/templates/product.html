@@ -1,32 +1,31 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>商品详情</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-2xl">
-  <div class="card bg-base-100 shadow-sm">
-    <div class="card-body">
-      <h1 class="card-title text-2xl">{{.product.Name}} {{if .product.IsSeckill}}<span class="badge badge-error">秒杀</span>{{end}}</h1>
-      <p class="text-error font-bold text-3xl">¥{{.product.Price}}</p>
-      <p class="opacity-60">分类：{{.product.Category}} · 库存：{{.product.Stock}}</p>
-      {{if .product.IsSeckill}}<div role="alert" class="alert alert-warning">秒杀商品，每人限购 1 件</div>{{end}}
-      <form method="post" action="/orders" class="flex gap-2 items-end mt-4">
-        <input type="hidden" name="product_id" value="{{.product.ID}}">
-        <div class="form-control">
-          <label class="label"><span class="label-text">数量</span></label>
-          <input type="number" name="quantity" value="1" min="1" class="input input-bordered w-24">
-        </div>
-        <button type="submit" class="btn btn-primary" {{if eq .product.Stock 0}}disabled{{end}}>立即下单</button>
-      </form>
-      <p class="mt-4"><a href="/products" class="link">← 返回商品列表</a></p>
+{{template "head" "商品详情"}}{{template "navbar" .}}
+<main class="wrap">{{with .product}}
+  <div class="row muted heading"><a href="/products">全部商品</a> / {{.Category}} / {{.Name}}</div>
+  <div class="detail" data-item="{{.ID}}" data-price="{{.Price}}" data-name="{{.Name}}" data-sale-item="{{.IsSeckill}}" data-stock="{{.Stock}}">
+    <div>{{template "picture" .}}<small>商品示意图</small></div>
+    <div class="stack">
+      {{if .IsSeckill}}<div><span class="tag warm">{{template "icon" "flash"}}限时秒杀</span></div>{{end}}
+      <h1>{{.Name}}</h1><p>{{.Category}}</p>
+      <div class="big {{if .IsSeckill}}sale{{end}}" data-money="{{.Price}}">¥{{.Price}}</div><hr>
+      <div class="spread"><p>购买数量</p>
+      {{if le .Stock 0}}已售罄{{else if .IsSeckill}}1 件 · 每人限购 1 件{{else}}
+      <div class="step"><button data-step="-1">−</button><input id="qty" aria-label="数量" type="number" min="1" max="{{.Stock}}" value="1" required><button data-step="1">+</button></div>{{end}}</div>
+      <div class="spread"><p>库存</p>剩余 {{.Stock}} 件</div><hr>
+      <div class="spread"><h3>合计</h3><h2 id="total" data-money="{{.Price}}">¥{{.Price}}</h2></div>
+      <div class="row buybar">
+        <button class="primary wide" data-buy {{if le .Stock 0}}disabled{{end}}>{{if le .Stock 0}}已售罄{{else if .IsSeckill}}立即抢购{{else}}立即购买{{end}}</button>
+        <button class="wide" data-add {{if le .Stock 0}}disabled{{end}}>加入购物车</button>
+      </div><small>提交订单后使用账户余额支付，付款时限以订单页为准。</small>
     </div>
   </div>
-</main>
-</body>
-</html>
+{{end}}</main>{{template "checkout"}}{{template "footer" .}}
+{{define "checkout"}}
+<dialog id="checkout"><form class="stack" action="/orders" method="post">
+  <div class="spread"><h2>确认订单</h2>{{template "close"}}</div>
+  <input type="hidden" name="product_id"><input type="hidden" name="quantity"><input type="hidden" name="idempotency_key">
+  <div class="item"><img class="thumb" alt=""><div><h3></h3><small></small></div></div><hr>
+  <div class="spread">收货地址<button type="button" data-pending="收货地址" class="link">设置地址</button></div>
+  <div class="spread">支付方式<strong>账户余额</strong></div>
+  <div class="spread">应付金额<span class="big"></span></div>
+  <p>提交后创建待支付订单，此步不会扣款。</p><button class="primary wide">提交订单</button>
+</form></dialog>{{end}}

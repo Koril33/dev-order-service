@@ -100,7 +100,7 @@ func TestCreateOrderInvalidQuantity(t *testing.T) {
 // H4 未上架商品下单返回错误页
 func TestCreateOrderProductNotFound(t *testing.T) {
 	svc := &mockOrderService{
-		createOrderFn: func(ctx context.Context, userID, productID int64, quantity int) (string, error) {
+		createOrderFn: func(ctx context.Context, userID int64, items []service.OrderLine, idempotencyKey string) (string, error) {
 			return "", store.ErrOrderNotFound
 		},
 	}

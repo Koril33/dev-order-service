@@ -1,19 +1,5 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>提示</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-base-200 min-h-screen flex items-center justify-center">
-<div class="card bg-base-100 w-96 shadow-xl">
-  <div class="card-body items-center text-center">
-    <div role="alert" class="alert alert-error">
-      <span>{{.message}}</span>
-    </div>
-    <a href="{{.back}}" class="btn btn-primary">返回</a>
-  </div>
-</div>
-</body>
-</html>
+{{template "head" "操作提示"}}<main class="wrap"><section class="panel stack empty">
+  <h1>操作未完成</h1><p role="alert">{{.message}}</p>
+  {{if eq .message "余额不足，请先充值"}}<a class="btn primary" href="/me#recharge" data-recharge="{{.back}}">前往充值</a>{{end}}
+  <a class="btn" href="{{.back}}">返回</a>
+</section></main>{{template "end"}}

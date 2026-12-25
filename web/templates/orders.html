@@ -1,56 +1,26 @@
-<!DOCTYPE html>
-<html lang="zh" data-theme="light">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的订单</title>
-<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"></script>
-</head>
-<body class="bg-base-200 min-h-screen">
-{{template "navbar" .}}
-<main class="container mx-auto px-4 py-6 max-w-5xl">
-  <h1 class="text-2xl font-bold mb-4">我的订单</h1>
-  <form method="get" action="/orders" class="flex gap-2 mb-6">
-    <input type="text" name="q" value="{{.q}}" placeholder="搜索商品名" class="input input-bordered w-48">
-    <select name="status" class="select select-bordered">
-      <option value="">全部状态</option>
-      <option value="CREATED" {{if eq .status "CREATED"}}selected{{end}}>待支付</option>
-      <option value="PAID" {{if eq .status "PAID"}}selected{{end}}>已支付</option>
-      <option value="SHIPPED" {{if eq .status "SHIPPED"}}selected{{end}}>已发货</option>
-      <option value="CANCELLED" {{if eq .status "CANCELLED"}}selected{{end}}>已取消</option>
-    </select>
-    <button type="submit" class="btn btn-primary">搜索</button>
-  </form>
-
-  <div class="card bg-base-100 shadow-sm overflow-x-auto">
-    <table class="table">
-      <thead>
-        <tr><th>订单号</th><th>商品</th><th>数量</th><th>金额</th><th>状态</th><th>时间</th><th></th></tr>
-      </thead>
-      <tbody>
-        {{range .orders}}
-        <tr>
-          <td class="font-mono text-xs">{{.OrderNo}}</td>
-          <td>{{.ProductName}}</td>
-          <td>{{.Quantity}}</td>
-          <td class="text-error font-semibold">¥{{.TotalPrice}}</td>
-          <td>{{if eq .Status "CREATED"}}<span class="badge badge-warning">待支付</span>{{else if eq .Status "PAID"}}<span class="badge badge-info">已支付</span>{{else if eq .Status "SHIPPED"}}<span class="badge badge-success">已发货</span>{{else}}<span class="badge badge-error">已取消</span>{{end}}</td>
-          <td class="text-sm opacity-60">{{.CreatedAt}}</td>
-          <td><a href="/orders/{{.OrderNo}}" class="btn btn-xs btn-ghost">详情</a></td>
-        </tr>
-        {{else}}
-        <tr><td colspan="7" class="text-center opacity-50 py-8">暂无订单</td></tr>
-        {{end}}
-      </tbody>
-    </table>
+{{template "head" "我的订单"}}{{template "navbar" .}}
+<main class="wrap stack">
+  <div class="spread heading"><h1>我的订单</h1>
+    <form class="row" action="/orders"><input name="q" placeholder="搜索商品名" value="{{.q}}"><input name="status" type="hidden" value="{{.status}}"><button aria-label="搜索">{{template "icon" "search"}}</button></form>
   </div>
-
-  <div class="join mt-4">
-    {{if gt .page 1}}<a class="join-item btn" href="?page={{sub .page 1}}&q={{.q}}&status={{.status}}">«</a>{{end}}
-    <button class="join-item btn btn-disabled">第 {{.page}}/{{.pages}} 页 · 共 {{.total}} 单</button>
-    {{if lt .page .pages}}<a class="join-item btn" href="?page={{add .page 1}}&q={{.q}}&status={{.status}}">»</a>{{end}}
+  <div class="row tabs">
+    <a href="?q={{.q}}" {{if not .status}}class="active"{{end}}>全部</a>
+    <a href="?status=CREATED&q={{.q}}" {{if eq .status "CREATED"}}class="active"{{end}}>待支付</a>
+    <a href="?status=PAID&q={{.q}}" {{if eq .status "PAID"}}class="active"{{end}}>待发货</a>
+    <a href="?status=SHIPPED&q={{.q}}" {{if eq .status "SHIPPED"}}class="active"{{end}}>已发货</a>
+    <a href="?status=CANCELLED&q={{.q}}" {{if eq .status "CANCELLED"}}class="active"{{end}}>已取消</a>
   </div>
-</main>
-</body>
-</html>
+  {{range .orders}}
+  <article class="panel stack">
+    <div class="spread"><div class="row"><small>{{.CreatedAt}}</small><button class="plain cut" title="复制订单号" data-copy="{{.OrderNo}}">{{.OrderNo}}</button></div>{{template "status" .Status}}</div>
+    <hr>{{template "orderItem" .}}
+    <div class="row right"><a href="/orders/{{.OrderNo}}" class="btn {{if eq .Status "CREATED"}}primary{{end}}">{{if eq .Status "CREATED"}}去支付{{else}}查看详情{{end}}</a></div>
+  </article>
+  {{else}}<div class="stack empty">{{if or .q .status}}<h2>暂无符合条件的订单</h2><a class="btn" href="/orders">清空筛选</a>{{else}}<h2>还没有订单</h2><a class="btn" href="/products">去逛逛</a>{{end}}</div>{{end}}
+  {{template "pager" .}}
+</main>{{template "footer" .}}
+{{define "orderItem"}}{{range .Items}}<div class="item">
+  <img class="thumb" data-photo="{{.ProductName}}" src="/static/images/13.jpg" alt="">
+  <div class="fill"><h3>{{.ProductName}}</h3><small>数量 × {{.Quantity}}</small></div>
+  <strong data-money="{{.LineTotal}}">¥{{.LineTotal}}</strong>
+</div>{{end}}{{end}}
