@@ -120,5 +120,5 @@ func (h *Handler) orderStatusPartial(c *gin.Context) {
 		c.String(http.StatusNotFound, "订单不存在")
 		return
 	}
-	c.HTML(http.StatusOK, "order_status", gin.H{"status": status, "remain": remain, "orderNo": orderNo})
+	c.HTML(http.StatusOK, "order_status.html", gin.H{"status": status, "remain": remain, "orderNo": orderNo})
 }

@@ -50,7 +50,7 @@
       <div class="divider my-2"></div>
 
       <div id="order-status" hx-get="/orders/{{.orderNo}}/status" hx-trigger="every 2s" hx-swap="innerHTML">
-        {{template "order_status" .}}
+        {{template "order_status.html" .}}
       </div>
 
       <p class="mt-4"><a href="/orders" class="link">← 返回订单列表</a></p>

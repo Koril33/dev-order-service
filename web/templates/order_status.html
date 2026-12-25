@@ -1,4 +1,3 @@
-{{define "order_status"}}
 {{if eq .status "CREATED"}}
 <div class="flex flex-wrap items-center gap-4">
   <span class="badge badge-warning badge-lg">待支付</span>
@@ -22,5 +21,4 @@
 <span class="badge badge-success badge-lg">已发货</span>
 {{else if eq .status "CANCELLED"}}
 <span class="badge badge-error badge-lg">已取消（超时未支付，库存已回补）</span>
-{{end}}
 {{end}}
