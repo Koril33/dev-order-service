@@ -236,3 +236,38 @@ go test ./... -race -count=1
 | 6 | Redis RDB 无法持久化（Read-only file system） | Debian redis 默认 `ProtectSystem=strict`，`/data/redis` 不在白名单 | systemd drop-in 加 `ReadWritePaths=/data/redis` |
 
 > 架构改造后新增测试未发现新的业务逻辑 bug，说明核心正确性（防超卖、幂等、竞争、发件箱）符合设计。
+
+## 十二、前端改版后端适配（多明细订单等）测试结果
+
+**改动范围**：多明细订单（order_items）、购物车合并结算、商品管理（编辑/草稿/上下架/库存调整）、秒杀活动（活动价/时间窗口）、后台全站订单（查询/导出）、运营概览、品牌设置、确认收货、取消来源、幂等下单。
+
+### 测试结果
+
+| 层 | 数量 | 状态 |
+|---|---|---|
+| 单元测试 | 10 | ✅ 全绿 |
+| handler 测试 | 5 | ✅ 全绿 |
+| 集成测试（真实依赖 + 并发） | 30 | ✅ 全绿 |
+| **合计** | **45** | ✅ `-race -count=1` |
+
+### 端到端验证（node1 真实环境）
+
+| 功能 | 结果 |
+|---|---|
+| 多商品合并结算（items JSON） | ✅ 明细 2×259 + 3×284 = 1370 |
+| 支付 → worker 自动发货 → 确认收货 | ✅ CREATED→PAID→SHIPPED→COMPLETED |
+| 秒杀数量强制 1 | ✅ quantity=2 拒绝 |
+| 秒杀活动价 | ✅ 活动价 ¥49 计费 |
+| 秒杀限购 | ✅ 第二次购买拒绝 |
+| 幂等下单 | ✅ 相同 idempotency_key 拒绝重复 |
+| 后台商品编辑 + 库存调整 | ✅ PG 库存/名称/描述/活动价同步 |
+| 后台订单管理 + CSV 导出 | ✅ 多明细正确导出 |
+| 运营概览 | ✅ 今日订单/待支付/状态分布渲染 |
+| 品牌设置 | ✅ 商城导航显示自定义品牌名 |
+
+### 本次发现并修复的问题
+
+| # | 问题 | 修复 |
+|---|---|---|
+| 7 | 部署脚本只上传二进制，不更新 web/templates+static，页面仍显示旧前端 | deploy-order.sh 打包上传 web 资源，order-update.sh 解压 |
+| 8 | `seckill_price` 为 NULL 时 Scan 到 int 报错 | SQL 用 `COALESCE(seckill_price,0)` |
