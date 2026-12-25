@@ -209,9 +209,9 @@ go test ./... -race -count=1
 |---|---|---|
 | 单元测试（mock + 故障注入） | 6 | ✅ 全绿 |
 | handler 测试（httptest + mock） | 5 | ✅ 全绿 |
-| 集成测试（真实依赖 + 并发） | 14 | ✅ 全绿 |
+| 集成测试（真实依赖 + 并发） | 18 | ✅ 全绿 |
 | 端到端测试（真实 MQ 链路） | 2 | ✅ 全绿 |
-| **合计** | **27** | ✅ `go test -race -count=1` 无数据竞争 |
+| **合计** | **31** | ✅ `go test -race -count=1` 无数据竞争 |
 
 关键并发正确性已验证：
 
@@ -222,6 +222,7 @@ go test ./... -race -count=1
 - 支付 vs 取消竞争（50 轮，三者一致）✅
 - Redis 虚高 PG 兑底不超卖 ✅
 - 超时取消真实 MQ 链路 ✅
+- 查询方法（ListOrders created_at 非空 / 状态筛选 / ListProducts 分页排序 / GetOrder 详情）✅
 
 ## 十一、已发现并修复的问题记录
 
