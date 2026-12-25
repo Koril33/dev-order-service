@@ -12,6 +12,7 @@ import (
 	"github.com/Koril33/dev-order-service/internal/mq"
 	"github.com/Koril33/dev-order-service/internal/outbox"
 	"github.com/Koril33/dev-order-service/internal/service"
+	"github.com/Koril33/dev-order-service/internal/store"
 )
 
 func main() {
@@ -31,7 +32,7 @@ func main() {
 	}
 	defer m.Close()
 
-	svc := &service.Service{Pool: pool, Cache: rdb}
+	svc := service.New(store.NewPostgres(pool), rdb)
 
 	// 1. 发件箱投递：扫描 pending → 发 MQ → 标记 sent
 	go func() {

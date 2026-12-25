@@ -14,14 +14,13 @@ import (
 )
 
 type Handler struct {
-	svc *service.Service
+	svc service.OrderService
 }
 
-func New(svc *service.Service) *Handler {
+func New(svc service.OrderService) *Handler {
 	return &Handler{svc: svc}
 }
 
-// Register 注册所有路由
 func (h *Handler) Register(r *gin.Engine) {
 	r.SetFuncMap(template.FuncMap{
 		"add": func(a, b int) int { return a + b },
@@ -61,11 +60,18 @@ func (h *Handler) Register(r *gin.Engine) {
 	}
 }
 
-// currentUser 从 session 取当前用户
 func currentUser(c *gin.Context) (int64, string) {
 	uid, _ := c.Get("user_id")
 	uname, _ := c.Get("username")
-	id, _ := uid.(int64)
+	var id int64
+	switch v := uid.(type) {
+	case int64:
+		id = v
+	case int:
+		id = int64(v)
+	case float64:
+		id = int64(v)
+	}
 	name, _ := uname.(string)
 	return id, name
 }

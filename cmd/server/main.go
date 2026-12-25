@@ -13,6 +13,7 @@ import (
 	"github.com/Koril33/dev-order-service/internal/db"
 	"github.com/Koril33/dev-order-service/internal/handler"
 	"github.com/Koril33/dev-order-service/internal/service"
+	"github.com/Koril33/dev-order-service/internal/store"
 )
 
 func main() {
@@ -30,7 +31,7 @@ func main() {
 		log.Fatalf("redis connect: %v", err)
 	}
 
-	svc := &service.Service{Pool: pool, Cache: rdb}
+	svc := service.New(store.NewPostgres(pool), rdb)
 
 	store := cookie.NewStore([]byte(cfg.SessionKey))
 

@@ -12,27 +12,10 @@ func (h *Handler) adminHome(c *gin.Context) {
 }
 
 func (h *Handler) adminProducts(c *gin.Context) {
-	rows, err := h.svc.Pool.Query(c.Request.Context(),
-		"SELECT id, name, category, price, stock, is_seckill FROM products ORDER BY id DESC LIMIT 100")
+	products, err := h.svc.AdminListProducts(c.Request.Context(), 100)
 	if err != nil {
 		c.String(http.StatusInternalServerError, "query failed")
 		return
-	}
-	defer rows.Close()
-	type p struct {
-		ID        int64
-		Name      string
-		Category  string
-		Price     int
-		Stock     int
-		IsSeckill bool
-	}
-	var products []p
-	for rows.Next() {
-		var x p
-		if rows.Scan(&x.ID, &x.Name, &x.Category, &x.Price, &x.Stock, &x.IsSeckill) == nil {
-			products = append(products, x)
-		}
 	}
 	_, username := currentUser(c)
 	c.HTML(http.StatusOK, "admin_products.html", gin.H{"username": username, "products": products})
@@ -49,16 +32,10 @@ func (h *Handler) adminCreateProduct(c *gin.Context) {
 		c.String(http.StatusBadRequest, "参数错误")
 		return
 	}
-	var id int64
-	err := h.svc.Pool.QueryRow(c.Request.Context(),
-		"INSERT INTO products(name, category, price, stock, is_seckill) VALUES($1,$2,$3,$4,$5) RETURNING id",
-		name, category, price, stock, isSeckill).Scan(&id)
-	if err != nil {
+	if _, err := h.svc.AdminCreateProduct(c.Request.Context(), name, category, price, stock, isSeckill); err != nil {
 		c.String(http.StatusInternalServerError, "上架失败")
 		return
 	}
-	// Redis 预热库存
-	_ = h.svc.Cache.SetStock(c.Request.Context(), id, stock)
 	c.Redirect(http.StatusFound, "/admin/products")
 }
 
